@@ -1,6 +1,7 @@
 *.json
 !data/keys.json
 !data/data.enc.json
+!data/hist.enc.json
 !manifest.webmanifest
 _test.html
 __pycache__/
