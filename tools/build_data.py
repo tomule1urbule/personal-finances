@@ -23,6 +23,6 @@ if 'categories' in S:
     S['plan']={r[0]:num(r[2]) if len(r)>2 else 0 for r in S['categories'] if len(r)>1 and r[0]}
 HLCOLS=[dict(k='td',l='Term deposit (Luminor)'),dict(k='sav',l='Revolut savings'),dict(k='crypto',l='Crypto',btc=True),dict(k='t212',l='Trading 212'),dict(k='house',l='House'),dict(k='other',l='Other assets'),dict(k='hloan',l='House loan'),dict(k='oliab',l='Other liabilities'),dict(k='cash',l='Cash available')]
 D=dict(t212=t212,tx=tx,group=S['group'],plan=S['plan'],budgetCats=[c for c in S['group'] if S['group'][c]!='Not counted'],
- hl=S['hl'],prices=S['prices'],builtAt=int(time.time()*1000),hlCols=S.get('hlCols',HLCOLS),hlId='',budgetId='',budgetUrl=S.get('budgetUrl',''),claudeUrl=S.get('claudeUrl',''))
+ hl=S['hl'],hist=S.get('hist',[]),prices=S['prices'],builtAt=int(time.time()*1000),hlCols=S.get('hlCols',HLCOLS),hlId='',budgetId='',budgetUrl=S.get('budgetUrl',''),claudeUrl=S.get('claudeUrl',''))
 json.dump(D,open(a.out,'w'),ensure_ascii=False,separators=(',',':'))
 print('wrote',a.out,len(tx),'transactions')
