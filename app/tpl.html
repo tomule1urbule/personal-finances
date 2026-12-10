@@ -114,7 +114,7 @@ let F=D.facts||{};let CL=F.cls||{};
 const SER=[['t212','Trading 212','var(--c1)'],['sav','Revolut savings','var(--c2)'],['cur','Revolut current','var(--c3)'],['td','Term deposit','var(--c4)'],['crypto','Crypto','var(--c5)'],['car','Car','var(--c6)'],['house','House','var(--c7)']];
 const SC=Object.fromEntries(SER.map(s=>[s[0],s[2]]));const SL=Object.fromEntries(SER.map(s=>[s[0],s[1]]));SL.loan='House loan';SC.loan='var(--c8)';
 let st={tab:(location.hash||'#overview').slice(1),month:bm(today),cat:null,q:'',fx:LS.get('fx',{USD:0.92,GBP:1.18}),prices:LS.get('prices',{}),btc:LS.get('btc',null),hl:D.hl,live:{},liveAt:null,tx:D.tx,txLive:false,hist:null,
- pend:LS.get('pend',[]),rng:{si:'all',nw:'all'},hide:{si:new Set(),nw:new Set()},proj:LS.get('proj',{r:6,inv:null,sav:null,hg:2,yrs:10}),showProj:true,chk:LS.get('chk',{}),mcp:false};
+ pend:LS.get('pend',[]),rng:{si:'1',nw:'all'},hide:{si:new Set(),nw:new Set()},proj:LS.get('proj',{r:6,inv:null,sav:null,hg:2,yrs:10}),showProj:true,chk:LS.get('chk',{}),mcp:false};
 const TABS=[['overview','Overview'],['networth','Net worth'],['investments','Investments'],['budget','Budget'],['transactions','Transactions'],['monthly','On the 10th']];
 const COLS=D.hlCols;
 // ---------- investments ----------
@@ -201,6 +201,25 @@ function bars(el,data,opt={}){if(!el)return;const draw=()=>{const W=el.clientWid
 const legend=(id,list)=>`<div class="leg">${list.map(s=>`<button data-act="tog" data-id="${id}|${s[0]}" aria-pressed="${!st.hide[id].has(s[0])}"><span class="sw" style="background:${s[2]}"></span>${s[1]}</button>`).join('')}</div>`;
 const rchips=(id,opts)=>`<span class="chips">${opts.map(([k,l])=>`<button class="chip" data-act="rng" data-id="${id}|${k}" aria-pressed="${st.rng[id]===k}">${l}</button>`).join('')}</span>`;
 function cut(rows,k){if(k==='all')return rows;const y=+k;const from=iso(new Date(today.getFullYear()-y,today.getMonth(),today.getDate()));return rows.filter(r=>r.date>=from)}
+// stacked columns with a total on top of each column: easier to read than areas
+function colChart(el,cols,series){if(!el)return;el.innerHTML='';const tip=document.createElement('div');tip.className='tip';
+ const draw=()=>{const W=el.clientWidth,H=el.clientHeight;if(W<60)return;const pl=8,pr=8,pt=26,pb=30,n=cols.length,bw=(W-pl-pr)/n,gap=Math.min(.35,Math.max(.15,1-28/bw));const mx=Math.max(...cols.map(c=>series.reduce((s,q)=>s+Math.max(0,c[q[0]]||0),0)),1)*1.08;const sy=v=>pt+(1-v/mx)*(H-pt-pb);
+  let g=`<line x1="${pl}" x2="${W-pr}" y1="${sy(0)}" y2="${sy(0)}" stroke="var(--line)"/>`;
+  cols.forEach((c,i)=>{const x=pl+i*bw+bw*gap/2,w=bw*(1-gap);let acc=0;series.forEach(s=>{const v=Math.max(0,c[s[0]]||0);if(!v)return;const y=sy(acc+v),h=sy(acc)-y;acc+=v;g+=`<rect x="${x}" y="${y}" width="${w}" height="${Math.max(h,.5)}" fill="${s[2]}"${c.est?' opacity=".75"':''}/>`});
+   const step=Math.max(1,Math.ceil(40/bw)),showLab=i===n-1||(n-1-i)%step===0;if(showLab)g+=`<text x="${x+w/2}" y="${sy(acc)-7}" text-anchor="middle" font-size="${W<500?10:12}" font-weight="700" fill="var(--ink)">${fk(acc)}</text>`;
+   if(showLab)g+=`<text x="${x+w/2}" y="${H-10}" text-anchor="middle" font-size="${W<500?10:12}" fill="${c.live?'var(--ink)':'var(--mut)'}" font-weight="${c.live?700:400}">${esc(c.label)}</text>`});
+  g+=`<rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="hov"/>`;el.innerHTML=`<svg role="img" aria-label="Savings and investments by period">${g}</svg>`;el.appendChild(tip);
+  el.querySelector('#hov').addEventListener('pointermove',e=>{const b=el.getBoundingClientRect(),x=e.clientX-b.left;const i=Math.max(0,Math.min(n-1,Math.floor((x-pl)/bw)));const c=cols[i];const tot=series.reduce((s,q)=>s+(c[q[0]]||0),0);
+   tip.innerHTML=`<b>${c.live?'Today':dname(c.date)}</b>${c.est?' <span class="tag w">est.</span>':''}${series.slice().reverse().map(s=>c[s[0]]?`<div><span><span class="sw" style="background:${s[2]}"></span>${s[1]}</span><span class="num">${fm(c[s[0]])}</span></div>`:'').join('')}<div style="border-top:1px solid var(--line);margin-top:4px;padding-top:4px"><span>Total</span><b class="num">${fm(tot)}</b></div>`;
+   tip.style.display='block';const tw=tip.offsetWidth,X=pl+i*bw+bw/2;tip.style.left=Math.min(Math.max(0,X+12+tw>W?X-tw-12:X+12),W-tw)+'px';tip.style.top='4px'});
+  el.querySelector('#hov').addEventListener('pointerleave',()=>tip.style.display='none')};
+ draw();if(!el._ro){el._ro=new ResizeObserver(()=>{if(el._w!==el.clientWidth){el._w=el.clientWidth;draw()}});el._ro.observe(el)}}
+function siCols(rows,k){const last=rows[rows.length-1];let pick;
+ if(k==='1')pick=rows.filter(r=>r.date>=addM(TODAY,-12)&&!r.live);
+ else if(k==='3')pick=rows.filter(r=>r.date>=addM(TODAY,-36)&&!r.live&&(mdiff(r.date,TODAY)%3===0));
+ else{const by={};rows.filter(r=>!r.live).forEach(r=>by[r.date.slice(0,4)]=r);pick=Object.values(by).filter(r=>r.date.slice(5,7)==='12'||r.date.slice(0,4)<TODAY.slice(0,4))}
+ pick=pick.filter(r=>r.date<TODAY.slice(0,8)+'01'||r.date<TODAY);pick=pick.concat([last]);
+ return pick.map((r,i)=>({...r,label:r.live?'Now':k==='all'?r.date.slice(0,4):P(r.date).toLocaleString('en',{month:'short'})+(k==='3'||r.date.slice(5,7)==='01'||i===0?" ’"+r.date.slice(2,4):'')}))}
 // ---------- monthly checklist ----------
 const next10=()=>{const d=new Date(today.getFullYear(),today.getMonth(),10);if(today.getDate()>10)d.setMonth(d.getMonth()+1);return iso(d)};
 const ckKey=()=>{const d=new Date(today);if(d.getDate()<10)d.setMonth(d.getMonth()-1);return ym(d)};
@@ -249,12 +268,14 @@ function insights(){const I=inv(),ps=I.ps,n=now();const ok=[],wa=[],id=[];const 
 const insList=(l,c,ic)=>`<ul class="ins">${l.map(([t,a])=>`<li class="${c}" data-act="${a.includes(':')?a:a}" ><i>${ic}</i><span>${t}</span></li>`).join('')}</ul>`;
 // ---------- overview ----------
 function overview(){const n=now(),I=inv(),rows=nwRows();const yr=rows.filter(r=>r.date<=addM(TODAY,-12)).pop();const cur=monthAgg(bm(today));const spent=-Object.entries(cur).filter(([c])=>!['Income','Invest & save'].includes(D.group[c])).reduce((s,[,v])=>s+v,0);const inc=Object.entries(cur).filter(([c])=>D.group[c]==='Income').reduce((s,[,v])=>s+v,0)||D.plan.Allowance||0;
- const si=cut(rows,st.rng.si),a=si[0],b=si[si.length-1];const ch=b.liquid-a.liquid;const depR=D.t212.flows.filter(f=>f.d>a.date).reduce((s,f)=>s+toEur(f.v,f.c),0);const ins=insights();
+ const si=siCols(rows,st.rng.si),a=si[0],b=si[si.length-1];const ch=b.liquid-a.liquid;const depR=D.t212.flows.filter(f=>f.d>a.date).reduce((s,f)=>s+toEur(f.v,f.c),0);const ins=insights();
  const assets=SER.map(([k,l,c])=>[l,n[k],k,fm(n[k]),c]).filter(x=>x[1]>0);const mx=Math.max(...assets.map(x=>x[1]),n.debt);
  return `<div class="grid">${kpi('Net worth',fm(n.net),yr?sg(n.net-yr.net)+' in 12 months':'','go:networth','','auto')}${kpi('Savings & investments',fm(n.liquid),'everything except house and car','go:networth','','auto')}${kpi('Investments',fm(I.total),(I.irr!=null?pc(I.irr)+' a year':'')+' · '+sg(I.gain),'go:investments','','live')}${kpi('House loan',fm(n.loan),pc(1-n.loan/(LN?.amount||1),0)+' paid off','loan','','auto')}${kpi('Budget left',fm(inc-spent-(-(D.plan.Investing||0))-(-(D.plan.Savings||0))),'this month, after investing and saving','go:budget')}</div>
- <div class="pan"><h3>Savings &amp; investments <span class="r">${rchips('si',[['1','1Y'],['3','3Y'],['all','All']])}<button class="btn sm" data-act="lqhist">Table</button></span></h3>${legend('si',SER.slice(0,5))}<div class="fig tall" id="sifig"></div>
- <div class="stats"><div><small>Now</small><b>${fm(n.liquid)}</b></div><div><small>Change in period</small><b class="${cls(ch)}">${sg(ch)}</b></div><div><small>Put into Trading 212</small><b>${fm(depR)}</b></div><div><small>Trading 212 growth</small><b class="${cls(b.t212-a.t212-depR)}">${sg(b.t212-a.t212-depR)}</b></div><div><small>Since</small><b>${mname(a.date)}</b></div></div>
- <p class="note">Hover or tap the chart for the breakdown. Dashed line: money put into Trading 212. <span class="tag w">est.</span> months before today are rebuilt from your statements; Trading 212 there is at cost.</p></div>
+ <div class="pan"><h3>Savings &amp; investments <span class="r">${rchips('si',[['1','Last 12 months'],['3','3 years'],['all','Since 2020']])}<button class="btn sm" data-act="lqhist">Table</button></span></h3>
+ <div class="leg">${SER.slice(0,5).filter(x=>n[x[0]]>0).map(x=>`<button data-act="tog" data-id="si|${x[0]}" aria-pressed="${!st.hide.si.has(x[0])}"><span class="sw" style="background:${x[2]}"></span>${x[1]} <b>${fk(n[x[0]])}</b></button>`).join('')}</div>
+ <div class="fig tall" id="sifig"></div>
+ <div class="stats"><div><small>Now</small><b>${fm(n.liquid)}</b></div><div><small>Change since ${mname(a.date)}</small><b class="${cls(ch)}">${sg(ch)}</b></div><div><small>of which put into Trading 212</small><b>${fm(depR)}</b></div><div><small>Trading 212 market growth</small><b class="${cls(b.t212-a.t212-depR)}">${sg(b.t212-a.t212-depR)}</b></div></div>
+ <p class="note">Each column is your total on the 10th of that month; the last column is today. Tap a column for the breakdown, tap a name above to hide it. Faded columns are rebuilt from statements (Trading 212 at cost).</p></div>
  <div class="two"><div class="pan"><h3>Where your money is <span class="mut">tap for history</span></h3>${barRows(assets,mx,'asset',false)}${barRows([['House loan',n.loan,'loan',fm(n.loan),'var(--c8)']],mx,'loan')}<p class="note"><span class="tag g">auto</span> All values update by themselves: prices every 15 minutes, Revolut from your transactions, the loan from its schedule.</p></div>
  <div class="pan"><h3>What I see <span class="mut">from your data</span></h3>${insList(ins.ok.slice(0,2),'ok','✓')}<div style="height:8px"></div>${insList(ins.wa.slice(0,2),'wa','!')}<button class="btn sm" style="margin-top:12px" data-act="go:investments">Full analysis</button></div></div>`}
 // ---------- net worth ----------
@@ -337,7 +358,7 @@ function snapRow(){const n=now();return [TODAY,+n.td.toFixed(2),+n.sav.toFixed(2
 // ---------- render ----------
 function render(){tabs();header();const m=$('#main');m.innerHTML=({overview,networth,investments,budget,transactions,monthly}[st.tab]||overview)();after()}
 function after(){const rows=()=>nwRows();
- if(st.tab==='overview'){const r=cut(rows(),st.rng.si);let c=0;const base=r[0];const dep0=D.t212.flows.filter(f=>f.d<=base.date).reduce((s,f)=>s+toEur(f.v,f.c),0);r.forEach(x=>{x.depl=Math.max(0,D.t212.flows.filter(f=>f.d<=x.date).reduce((s,f)=>s+toEur(f.v,f.c),0))});chart($('#sifig'),{rows:r,series:SER.slice(0,5),lines:st.hide.si.has('t212')?[]:[['depl','Put into Trading 212','var(--ink)',1]],hide:st.hide.si,label:'Savings and investments over time'})}
+ if(st.tab==='overview'){colChart($('#sifig'),siCols(rows(),st.rng.si),SER.slice(0,5).filter(x=>!st.hide.si.has(x[0])))}
  if(st.tab==='networth'){const p=st.proj,pr=projRows(p.yrs,p.r),lo=projRows(p.yrs,Math.max(0,p.r-3)),hi=projRows(p.yrs,p.r+3);pr.forEach((x,i)=>{x.lo=lo[i].net;x.hi=hi[i].net;x.nline=x.net});const h=cut(rows(),st.rng.nw);h.forEach(x=>x.nline=x.net);const last=h[h.length-1];last.lo=last.hi=last.net;const all=st.showProj?h.concat(pr):h;
   chart($('#nwfig'),{rows:all,series:SER,lines:[['loan','House loan','var(--c8)',1],['nline','Net worth','var(--acc)']],band:st.showProj?['lo','hi']:null,mark:st.showProj?h.length-1:null,hide:st.hide.nw,label:'Net worth over time'});
   const f=$('#pjf');f.oninput=e=>{const t=e.target;const v=t.name==='yrs'?+t.value:num(t.value);if(t.name==='inv'||t.name==='sav')p[t.name]=v;else p[t.name]=v;LS.set('proj',p);clearTimeout(f._t);f._t=setTimeout(()=>{const y=scrollY;render();scrollTo(0,y)},120);
