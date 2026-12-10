@@ -1,203 +1,424 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Personal finances</title>
-<meta name="claude:search" content="A personal finances app with net worth, investment holdings, a monthly budget and a transaction explorer. Tabs switch between overview, investments, budget, transactions and a monthly holdings update form. Clean dashboard with a dark blue header band, white panels and drill-down drawers. Similar to a personal net worth tracker or budgeting app.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="claude:search" content="A personal finances app: live net worth, interactive savings and investments charts, net worth history and projections, deep investment analysis with observations, a 10th-to-9th monthly budget, transactions you can add, and a monthly checklist. Dark blue header band, white panels, drill-down drawers.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, exact, numbers first; a private banker's statement you can click through
-   IDEA: a monthly statement with tabs and pull-out drawers for each line
-   PICTURE: net worth bar split into assets and debt, holdings allocation, plan-vs-actual meters
-   COLOUR and TYPE: oxford blue band, white panels, magenta for the key figure; Red Hat Display + Text
-   LAYOUT: header band with net worth and update status, tab row, one panel per tab, drawer on the right */
-:root{color-scheme:light dark;--bg:light-dark(#f3f5f9,#070f26);--pan:light-dark(#fff,#0f1a3a);--ink:light-dark(#0b1f4b,#e8ecf6);--mut:light-dark(#5a6683,#9aa6c4);--line:light-dark(#e2e7f0,#1f2b52);--band:#0b1f4b;--acc:#e0115f;--pos:light-dark(#0b7a4b,#4fd19a);--neg:light-dark(#c0392b,#ff7a6b);--soft:light-dark(#eef1f7,#16234a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+   IDEA: one live statement; every number opens its story (history, projection, source)
+   PICTURE: stacked wealth areas with hover read-outs, projection fan, winners/losers bars, donuts
+   COLOUR and TYPE: oxford blue band, white panels, magenta for the key figure, a fixed 8-colour series palette; Red Hat Display + Text
+   LAYOUT: header band with live net worth and the 10th checklist status, tab row, panels, right-hand drawer */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f9,#070f26);--pan:light-dark(#fff,#0f1a3a);--ink:light-dark(#0b1f4b,#e8ecf6);--mut:light-dark(#5a6683,#9aa6c4);--line:light-dark(#e2e7f0,#1f2b52);--band:#0b1f4b;--acc:#e0115f;--pos:light-dark(#0b7a4b,#4fd19a);--neg:light-dark(#c0392b,#ff7a6b);--soft:light-dark(#eef1f7,#16234a);--grid:light-dark(#e9edf4,#1a2550);
+--c1:#3b5bdb;--c2:#12b886;--c3:#74c0fc;--c4:#f59f00;--c5:#f76707;--c6:#868e96;--c7:light-dark(#0b1f4b,#9db4ff);--c8:#e0115f}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;margin:0;line-height:1.1}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;margin:0;line-height:1.15}
 button,input,select{font:inherit;color:inherit}
-.band{background:var(--band);color:#fff;padding:clamp(20px,3vw,36px) max(4vw,16px) 0}
-.top{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:flex-end;justify-content:space-between;max-width:1240px;margin:auto}
-.nw small{display:block;opacity:.75;font-size:14px}.nw b{font:700 clamp(34px,6vw,52px)/1.05 "Red Hat Display";display:block}
-.chg{font-size:14px;opacity:.85}
-.due{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 14px;font-size:14px}
+a{color:inherit}
+.band{background:linear-gradient(135deg,#0b1f4b 0%,#14306e 100%);color:#fff;padding:clamp(18px,3vw,32px) max(4vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end;justify-content:space-between;max-width:1240px;margin:auto}
+.nw small{display:flex;gap:8px;align-items:center;opacity:.8;font-size:14px}.nw b{font:800 clamp(36px,6vw,56px)/1.05 "Red Hat Display";display:block;letter-spacing:-.5px}
+.chg{font-size:14px;opacity:.9}.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4fd19a;box-shadow:0 0 0 3px rgba(79,209,154,.25)}
+.due{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.1);border-radius:12px;padding:10px 14px;font-size:14px}
 .due.late{background:var(--acc)}.due .btn{background:#fff;color:#0b1f4b;border-color:#fff}
 .btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--pan);cursor:pointer;font-weight:600}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.sm{min-height:34px;padding:0 10px;font-size:14px}
-.btn:focus-visible,.tab:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.tabs{display:flex;gap:4px;scrollbar-width:none;max-width:1240px;margin:22px auto 0;overflow-x:auto}
-.tab{flex:none;background:none;border:0;color:#fff;opacity:.7;padding:12px 16px;min-height:44px;cursor:pointer;border-radius:10px 10px 0 0;font-weight:600;white-space:nowrap}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.sm{min-height:34px;padding:0 12px;font-size:14px}
+.btn:focus-visible,.tab:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tabs{display:flex;gap:2px;scrollbar-width:none;max-width:1240px;margin:20px auto 0;overflow-x:auto}
+.tab{flex:none;background:none;border:0;color:#fff;opacity:.72;padding:12px 16px;min-height:44px;cursor:pointer;border-radius:10px 10px 0 0;font-weight:600;white-space:nowrap}
 .tab[aria-selected=true]{opacity:1;background:var(--bg);color:var(--ink)}
-main{max-width:1240px;margin:auto;padding:20px max(4vw,16px) 60px}
-.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
-.kpi{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;text-align:left}
-.kpi small{color:var(--mut);font-size:13px;display:block}.kpi b{font:700 24px/1.2 "Red Hat Display";white-space:nowrap}.kpi i{font-style:normal;font-size:13px;color:var(--mut)}
-.pan{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
-.pan h3{font-size:18px;margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
-.two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
-.row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 4px;border-radius:8px;cursor:pointer;font-size:14px}
+.tab .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-left:6px;vertical-align:middle}
+main{max-width:1240px;margin:auto;padding:18px max(4vw,16px) 70px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+.kpi{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;text-align:left;position:relative}
+.kpi:hover{border-color:var(--c1)}
+.kpi small{color:var(--mut);font-size:13px;display:block}.kpi b{font:700 24px/1.2 "Red Hat Display";white-space:nowrap;display:block}.kpi i{font-style:normal;font-size:13px;color:var(--mut)}
+.kpi .src{position:absolute;top:10px;right:10px}
+.pan{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:14px}
+.pan h3{font-size:18px;margin-bottom:12px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.pan h3 .r{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}.two>.pan{margin-top:14px}
+.three{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.three>.pan{margin-top:14px}
+.row{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 6px;border-radius:8px;cursor:pointer;font-size:14px}
 .row:hover{background:var(--soft)}
-.bar{height:12px;background:var(--soft);border-radius:6px;overflow:hidden;position:relative}.bar>span{position:absolute;inset:0 auto 0 0;background:var(--band);border-radius:6px}
-:root .bar>span{background:light-dark(#0b1f4b,#7f9cf5)}.bar>span.a{background:var(--acc)}.bar>em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:baseline}
+.bar{height:12px;background:var(--soft);border-radius:6px;overflow:hidden;position:relative}.bar>span{position:absolute;inset:0 auto 0 0;background:var(--c7);border-radius:6px}
+.bar>span.a{background:var(--acc)}.bar>em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.dv{display:grid;grid-template-columns:1fr 1fr;height:14px}.dv>div{position:relative}.dv>div:first-child{border-right:1px solid var(--mut)}
+.dv span{position:absolute;top:1px;bottom:1px;border-radius:4px}.dv .l{right:0;background:var(--neg)}.dv .g{left:0;background:var(--pos)}
 .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pos{color:var(--pos)}.neg{color:var(--neg)}.mut{color:var(--mut);font-size:13px}
-table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;color:var(--mut);font-weight:500;font-size:13px;border-bottom:1px solid var(--line);padding:8px 6px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;color:var(--mut);font-weight:500;font-size:13px;border-bottom:1px solid var(--line);padding:8px 6px;white-space:nowrap}
 td{border-bottom:1px solid var(--line);padding:8px 6px}tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
-.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--line);background:var(--pan);border-radius:20px;padding:6px 12px;min-height:36px;cursor:pointer;font-size:14px}.chip[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
-.fig{position:relative;min-height:220px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.tag{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--soft);color:var(--mut);white-space:nowrap}.tag.w{background:#fde7ef;color:#a00c45}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--line);background:var(--pan);border-radius:20px;padding:4px 12px;min-height:34px;cursor:pointer;font-size:14px}.chip[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
+.leg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}.leg button{border:1px solid var(--line);background:none;border-radius:16px;padding:3px 10px;font-size:13px;cursor:pointer;min-height:30px}.leg button[aria-pressed=false]{opacity:.4;text-decoration:line-through}
+.fig{position:relative;height:280px}.fig.tall{height:340px}.fig.sm{height:200px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.15);z-index:3;min-width:170px;display:none}
+.tip b{font-family:"Red Hat Display"}.tip div{display:flex;justify-content:space-between;gap:12px}
+.stats{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));margin-top:12px}.stats div{background:var(--soft);border-radius:10px;padding:8px 12px}.stats small{display:block;color:var(--mut);font-size:12px}.stats b{font:700 17px "Red Hat Display"}
+.tag{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--soft);color:var(--mut);white-space:nowrap}.tag.w{background:light-dark(#fde7ef,#4a1230);color:light-dark(#a00c45,#ff9cc0)}.tag.g{background:light-dark(#e3f6ec,#123d2c);color:var(--pos)}.tag.b{background:light-dark(#e7ecff,#1d2b63);color:light-dark(#3b5bdb,#9db4ff)}
+.ins{display:grid;gap:8px;margin:0;padding:0;list-style:none}.ins li{display:grid;grid-template-columns:24px 1fr;gap:8px;font-size:14px;padding:8px 10px;border-radius:10px;background:var(--soft);cursor:pointer}.ins li i{font-style:normal;font-weight:700;text-align:center}
+.ok i{color:var(--pos)}.wa i{color:var(--c5)}.id i{color:var(--c1)}
 .drawer{position:fixed;inset:0;background:rgba(5,10,30,.45);display:none;z-index:9}.drawer.on{display:block}
-.drawer>div{position:absolute;right:0;top:0;bottom:0;width:min(560px,100%);background:var(--pan);padding:20px;overflow:auto;box-shadow:-10px 0 40px rgba(0,0,0,.25)}
+.drawer>div{position:absolute;right:0;top:0;bottom:0;width:min(600px,100%);background:var(--pan);padding:20px;overflow:auto;box-shadow:-10px 0 40px rgba(0,0,0,.25)}
 .dh{display:flex;justify-content:space-between;gap:10px;align-items:start;margin-bottom:14px}
-form.up{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+form.up{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
 label{font-size:13px;color:var(--mut);display:grid;gap:4px}input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--pan);font-size:16px}
+input[type=range]{padding:0;border:0;min-height:30px;accent-color:var(--acc)}
 .note{font-size:13px;color:var(--mut);margin-top:8px}
 .scroll{overflow-x:auto}
+.ck{display:grid;gap:8px}.ck label{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;color:var(--ink);font-size:15px;padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.ck input{min-height:22px;width:22px;accent-color:var(--pos);margin:2px 0 0}.ck label.done{opacity:.6}.ck ul{margin:4px 0 0;padding-left:18px;color:var(--mut);font-size:14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;background:none;padding:0 14px;min-height:42px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--band);color:#fff}
+.prog{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}.prog>span{display:block;height:100%;background:var(--pos)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 16px;border-radius:10px;z-index:30;display:none}
 [hidden]{display:none!important}
-@media(max-width:600px){.row{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}table{font-size:13px}.hide-s{display:none}}
+@media(max-width:600px){.kpi .src{display:none}.row{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto}table{font-size:13px}.hide-s{display:none}.fig{height:240px}.kpi b{font-size:21px}}
 @media(prefers-reduced-motion:no-preference){.bar>span{transition:width .4s}}
 </style></head><body>
 <header class="band">
  <div class="top">
-  <div class="nw"><small>Net worth</small><b id="nw">…</b><span class="chg" id="nwc"></span></div>
-  <div class="due" id="due"><span id="dueT">Checking holdings…</span><button class="btn sm" id="dueB">Update</button></div>
+  <div class="nw"><small><span class="live"></span><span id="nwl">Net worth, live</span></small><b id="nw">…</b><span class="chg" id="nwc"></span></div>
+  <div class="due" id="due"><span id="dueT">…</span><button class="btn sm" id="dueB">Open</button></div>
  </div>
  <nav class="tabs" role="tablist" id="tabs"></nav>
 </header>
 <main id="main"></main>
 <div class="drawer" id="dr" role="dialog" aria-modal="true"><div><div class="dh"><h2 id="drT"></h2><button class="btn sm" id="drX">Close</button></div><div id="drB"></div></div></div>
+<div class="toast" id="toast"></div>
 <script>const D=__DATA__;</script>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fm=(v,d=0)=>(v<0?'−':'')+'€'+Math.abs(v).toLocaleString('en-IE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fm=(v,d=0)=>(v<0?'−':'')+'€'+Math.abs(v||0).toLocaleString('en-IE',{minimumFractionDigits:d,maximumFractionDigits:d});
 const fm2=v=>fm(v,2);
-const sg=v=>(v>0?'+':'')+fm(v).replace('−','−');
-const pc=v=>(v*100).toFixed(1)+'%';
+const fk=v=>{const a=Math.abs(v);return (v<0?'−':'')+'€'+(a>=1e6?(a/1e6).toFixed(a>=1e7?0:1)+'M':a>=1e4?Math.round(a/1e3)+'k':a>=1e3?(a/1e3).toFixed(1)+'k':Math.round(a))};
+const sg=v=>(v>0?'+':'')+fm(v);
+const pc=(v,d=1)=>(isFinite(v)?(v*100).toFixed(d):'0')+'%';
+const spc=v=>(v>0?'+':'')+pc(v);
 const cls=v=>v>0?'pos':v<0?'neg':'';
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem('pf.'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('pf.'+k,JSON.stringify(v))}catch(e){}}};
-const today=new Date(),ym=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+const today=new Date();const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);const TODAY=iso(today);
+const ym=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
 const bm=d=>{const t=typeof d==='string'?new Date(d.slice(0,10)+'T12:00'):new Date(d);t.setDate(t.getDate()-9);return ym(t)};
-let st={tab:(location.hash||'#overview').slice(1),month:bm(today),cat:null,q:'',fx:LS.get('fx',{USD:0.86,GBP:1.15}),prices:LS.get('prices',{}),btc:LS.get('btc',null),hl:D.hl,live:{},liveAt:null,hlLive:false,tx:D.tx,txLive:false};
-const TABS=[['overview','Overview'],['investments','Investments'],['budget','Budget'],['transactions','Transactions'],['update','Monthly update']];
-const COLS=D.hlCols;
+const P=s=>new Date(String(s).slice(0,10)+'T12:00');
+const days=(a,b)=>(P(b)-P(a))/864e5;
+const mdiff=(a,b)=>{const x=P(a),y=P(b);return (y.getFullYear()-x.getFullYear())*12+y.getMonth()-x.getMonth()};
+const addM=(s,n)=>{const d=P(s);d.setMonth(d.getMonth()+n);return iso(d)};
+const mname=s=>P(s).toLocaleString('en',{month:'short',year:'numeric'});
+const dname=s=>P(s).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric'});
 const num=s=>{if(typeof s==='number')return s;s=String(s||'').trim();if(!s)return 0;const neg=/^\(|^-|−/.test(s);const v=parseFloat(s.replace(/[^\d.,]/g,'').replace(/,/g,''));return isNaN(v)?0:neg?-v:v};
+let F=D.facts||{};let CL=F.cls||{};
+const SER=[['t212','Trading 212','var(--c1)'],['sav','Revolut savings','var(--c2)'],['cur','Revolut current','var(--c3)'],['td','Term deposit','var(--c4)'],['crypto','Crypto','var(--c5)'],['car','Car','var(--c6)'],['house','House','var(--c7)']];
+const SC=Object.fromEntries(SER.map(s=>[s[0],s[2]]));const SL=Object.fromEntries(SER.map(s=>[s[0],s[1]]));SL.loan='House loan';SC.loan='var(--c8)';
+let st={tab:(location.hash||'#overview').slice(1),month:bm(today),cat:null,q:'',fx:LS.get('fx',{USD:0.92,GBP:1.18}),prices:LS.get('prices',{}),btc:LS.get('btc',null),hl:D.hl,live:{},liveAt:null,tx:D.tx,txLive:false,hist:null,
+ pend:LS.get('pend',[]),rng:{si:'all',nw:'all'},hide:{si:new Set(),nw:new Set()},proj:LS.get('proj',{r:6,inv:null,sav:null,hg:2,yrs:10}),showProj:true,chk:LS.get('chk',{}),mcp:false};
+const TABS=[['overview','Overview'],['networth','Net worth'],['investments','Investments'],['budget','Budget'],['transactions','Transactions'],['monthly','On the 10th']];
+const COLS=D.hlCols;
 // ---------- investments ----------
 const toEur=(v,c)=>c==='EUR'?v:c==='GBX'?v/100*(st.fx.GBP||1):v*(st.fx[c]||1);
-function positions(){return D.t212.positions.filter(p=>p.sh>0).map(p=>{const L=st.live[p.t];const pr=L?L.p:(st.prices[p.t]?.p??p.last),pd=L?'live':(st.prices[p.t]?.d??p.lastd),cur=L?L.c:p.pc;const cost=Object.entries(p.cost).reduce((s,[c,v])=>s+toEur(v,c),0);const val=p.sh*toEur(pr,cur);const div=Object.entries(p.div).reduce((s,[c,v])=>s+toEur(v,c),0);const age=L?0:(today-new Date(pd))/864e5;return {...p,pr,pd,cur,live:!!L,cost,val,pl:val-cost,div,stale:age>31}}).sort((a,b)=>b.val-a.val)}
-function inv(){const ps=positions();const cash=Object.entries(D.t212.cash).reduce((s,[c,v])=>s+toEur(v,c),0);const val=ps.reduce((s,p)=>s+p.val,0),cost=ps.reduce((s,p)=>s+p.cost,0);
- const real=D.t212.positions.reduce((s,p)=>s+Object.entries(p.realized).reduce((a,[c,v])=>a+toEur(v,c),0),0);
- const div=D.t212.divs.reduce((s,x)=>s+toEur(x.v,x.c),0),int=D.t212.interest.reduce((s,x)=>s+toEur(x.v,x.c),0);
- const dep=D.t212.flows.reduce((s,x)=>s+toEur(x.v,x.c),0);return {ps,cash,val,cost,real,div,int,dep,total:val+cash,stale:ps.filter(p=>p.stale).length}}
-// ---------- holdings & liabilities ----------
-function histRows(){const h=(st.hist||D.hist||[]).filter(x=>x&&x[0]).map(x=>({date:String(x[0]).slice(0,10),td:num(x[1]),sav:num(x[2]),cur:num(x[3]),t212:num(x[4]),dep:num(x[5]),btc:num(x[7]),crypto:num(x[9]),est:1}));const m=new Map(h.map(r=>[r.date,r]));hlRows().forEach(r=>{const o=m.get(r.date)||{};m.set(r.date,{date:r.date,td:r.td||o.td||0,sav:r.sav||o.sav||0,cur:r.cash||o.cur||0,t212:r.t212||inv().total,btc:r.crypto||o.btc||0,crypto:r.crypto&&st.btc?r.crypto*st.btc:(o.crypto||0),est:0})});return [...m.values()].sort((a,b)=>a.date<b.date?-1:1)}
-const liq=r=>(r.td||0)+(r.sav||0)+(r.cur||0)+(r.t212||0)+(r.crypto||0);
-function hlRows(){const r=st.hl.slice(1).filter(x=>x&&x[0]);return r.map(x=>{const o={date:x[0]};COLS.forEach((c,i)=>{o[c.k]=c.btc?num(x[i+1]):num(x[i+1])});return o}).sort((a,b)=>a.date<b.date?-1:1)}
-function worth(o,useEst){const I=inv();const t212=o.t212||(useEst?I.total:0);const btc=(o.crypto||0)*(st.btc||0);const assets=[['Term deposit',o.td,'td'],['Revolut savings',o.sav,'sav'],['Crypto',btc,'crypto'],['Trading 212',t212,'t212'],['House',o.house,'house'],['Other assets',o.other,'other'],['Cash',o.cash,'cash']];const liab=[['House loan',o.hloan,'hloan'],['Other liabilities',o.oliab,'oliab']];const A=assets.reduce((s,a)=>s+(a[1]||0),0),L=liab.reduce((s,a)=>s+(a[1]||0),0);return {assets,liab,A,L,net:A-L,t212Est:!o.t212}}
-// ---------- budget ----------
-const months=[...new Set(st.tx.map(t=>bm(t.date)))].sort();
+const sumC=o=>Object.entries(o||{}).reduce((s,[c,v])=>s+toEur(v,c),0);
+function positions(){return D.t212.positions.filter(p=>p.sh>0).map(p=>{const L=st.live[p.t];const pr=L?L.p:(st.prices[p.t]?.p??p.last),pd=L?'live':(st.prices[p.t]?.d??p.lastd),cur=L?L.c:p.pc;const cost=sumC(p.cost);const val=p.sh*toEur(pr,cur);const div=sumC(p.div);const age=L?0:(today-P(pd))/864e5;
+ const tr=D.t212.trades.filter(t=>t.t===p.t);const lastSell=tr.filter(t=>t.a==='Sell').map(t=>t.d).pop();const first=(tr.find(t=>t.a==='Buy'&&(!lastSell||t.d>lastSell))||tr[0]||{}).d||p.lastd;const yrs=Math.max(days(first,TODAY)/365,.08);const c=CL[p.t]||['Other','Other',0];
+ return {...p,pr,pd,cur,live:!!L,cost,val,pl:val-cost,ret:(val-cost)/(cost||1),div,stale:age>31,first,yrs,cagr:yrs>=1?Math.pow(val/(cost||1),1/yrs)-1:null,type:c[0],region:c[1],us:c[2]||0,sector:c[3]||'Fund'}}).sort((a,b)=>b.val-a.val)}
+function xirr(fl){if(fl.length<2)return null;const t0=P(fl[0][0]);const f=r=>fl.reduce((s,[d,v])=>s+v/Math.pow(1+r,(P(d)-t0)/864e5/365),0);let lo=-.9,hi=1;if(f(lo)*f(hi)>0)return null;for(let i=0;i<80;i++){const m=(lo+hi)/2;if(f(lo)*f(m)<=0)hi=m;else lo=m}return (lo+hi)/2}
+let _inv=null,_invKey='';
+function inv(){const key=JSON.stringify([st.fx,st.liveAt,st.prices]);if(_inv&&_invKey===key)return _inv;const ps=positions();const cash=sumC(D.t212.cash);const val=ps.reduce((s,p)=>s+p.val,0),cost=ps.reduce((s,p)=>s+p.cost,0);
+ const real=D.t212.positions.reduce((s,p)=>s+sumC(p.realized),0);const div=D.t212.divs.filter(x=>!x.adj).reduce((s,x)=>s+toEur(x.v,x.c),0);const adj=D.t212.divs.filter(x=>x.adj).reduce((s,x)=>s+toEur(x.v,x.c),0);const int=D.t212.interest.reduce((s,x)=>s+toEur(x.v,x.c),0);
+ const dep=D.t212.flows.reduce((s,x)=>s+toEur(x.v,x.c),0);const costs=Object.fromEntries(Object.entries(D.t212.costs||{}).map(([k,o])=>[k,sumC(o)]));const fees=Object.values(costs).reduce((s,v)=>s+v,0);
+ const total=val+cash;const fl=D.t212.flows.map(x=>[x.d,-toEur(x.v,x.c)]).sort((a,b)=>a[0]<b[0]?-1:1);fl.push([TODAY,total]);
+ const int12=D.t212.interest.filter(x=>x.m>=ym(new Date(today.getFullYear()-1,today.getMonth(),1))).reduce((s,x)=>s+toEur(x.v,x.c),0);
+ _inv={ps,cash,val,cost,real,div,adj,int,int12,dep,costs,fees,total,gain:total-dep,irr:xirr(fl),stale:ps.filter(p=>p.stale).length};_invKey=key;return _inv}
+// ---------- transactions ----------
+const txAll=()=>st.tx.concat(st.pend.map(p=>({...p,pend:1}))).sort((a,b)=>a.date<b.date?-1:1);
 const cntd=c=>D.group[c]&&D.group[c]!=='Not counted';
-function monthAgg(m){const a={};st.tx.filter(t=>bm(t.date)===m&&cntd(t.cat)).forEach(t=>a[t.cat]=(a[t.cat]||0)+t.amt);return a}
-// ---------- render ----------
-function header(){const rs=hlRows(),last=rs[rs.length-1]||{},w=worth(last,true);$('#nw').textContent=fm(w.net);
- const prev=rs[rs.length-2];$('#nwc').textContent=prev?(sg(w.net-worth(prev,true).net)+' since '+prev.date):'First snapshot '+(last.date||'');
- const lastM=(last.date||'').slice(0,7),due=lastM!==ym(today),d=$('#due');d.classList.toggle('late',due&&today.getDate()>=10);
- $('#dueT').textContent=due?('Holdings not updated for '+today.toLocaleString('en',{month:'long'})+(today.getDate()>=10?' · overdue':'')):'Holdings up to date · '+last.date;
- $('#dueB').textContent=due?'Update now':'View';}
-function tabs(){$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab" role="tab" aria-selected="${st.tab===k}" data-t="${k}">${l}</button>`).join('')}
-function kpi(l,v,sub,act,c=''){return `<button class="kpi" data-act="${act||''}"><small>${l}</small><b class="${c}">${v}</b>${sub?`<br><i>${sub}</i>`:''}</button>`}
-function rows(list,max,act,accent){return list.map(([l,v,id,x])=>`<div class="row" data-act="${act}" data-id="${esc(id??l)}"><span>${esc(l)}</span><div class="bar"><span class="${accent?'a':''}" style="width:${max?Math.min(100,Math.abs(v)/max*100):0}%"></span></div><span class="num">${x??fm(v)}</span></div>`).join('')}
-function overview(){const rs=hlRows(),last=rs[rs.length-1]||{},w=worth(last,true),I=inv();const mx=Math.max(...w.assets.map(a=>a[1]),...w.liab.map(a=>a[1]));
- const cur=monthAgg(bm(today));const sp=Object.entries(cur).filter(([c])=>D.group[c]!=='Income'&&D.group[c]!=='Invest & save').reduce((s,[,v])=>s+v,0);
- return `<div class="grid">${kpi('Assets',fm(w.A),last.date,'nwhist')}${kpi('Liabilities',fm(w.L),'House loan','nwhist')}${kpi('Investments (est.)',fm(I.total),sg(I.val-I.cost)+' unrealised','go:investments')}${kpi('Spent this budget month',fm(-sp),'of '+fm(D.plan.Allowance||0)+' allowance','go:budget')}${kpi('Home equity',fm((last.house||0)-(last.hloan||0)),pc(((last.house||0)-(last.hloan||0))/(last.house||1))+' owned','asset:house')}</div>
- <div class="two"><div class="pan"><h3>Assets <span class="mut">tap a line for history</span></h3>${rows(w.assets.filter(a=>a[1]),mx,'asset')}${w.t212Est?'<p class="note">Trading 212 is empty in the sheet, so the estimate from the extracts is shown.</p>':''}${!st.btc&&last.crypto?`<p class="note">Crypto: ${last.crypto} BTC, set a BTC price in Monthly update to value it.</p>`:''}</div>
- <div class="pan"><h3>Liabilities</h3>${rows(w.liab,mx,'asset',true)}<h3 style="margin-top:16px">Net worth history <button class="btn sm" data-act="nwhist">Table</button></h3><div class="fig" id="nwfig"></div></div></div>
- <div class="pan" style="margin-top:14px"><h3>Savings &amp; investments since 2020 <button class="btn sm" data-act="lqhist">Table</button></h3><div class="fig" id="lqfig"></div><p class="note"><span class="tag w">Est.</span> Before your first Holdings update, rebuilt from Trading 212 extracts (at cost) and Revolut statements.</p></div>`}
-function line(el,pts,fmt){if(!el)return;const draw=()=>{const W=el.clientWidth,H=el.clientHeight,p=28;if(pts.length<2){el.innerHTML=`<svg><text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="14">History builds up with each monthly update</text></svg>`;return}
- const ys=pts.map(x=>x[1]),mn=Math.min(...ys),mx=Math.max(...ys),sx=i=>p+i*(W-2*p)/(pts.length-1),sy=v=>H-p-(v-mn)/((mx-mn)||1)*(H-2*p);
- el.innerHTML=`<svg><polyline fill="none" stroke="#e0115f" stroke-width="2.5" points="${pts.map((x,i)=>sx(i)+','+sy(x[1])).join(' ')}"/>${pts.map((x,i)=>`<circle cx="${sx(i)}" cy="${sy(x[1])}" r="3.5" fill="#e0115f"><title>${esc(x[0])}: ${fmt(x[1])}</title></circle>`).join('')}<text x="${p}" y="${H-6}" font-size="12" fill="currentColor" opacity=".6">${esc(pts[0][0])}</text><text x="${W-p}" y="${H-6}" font-size="12" text-anchor="end" fill="currentColor" opacity=".6">${esc(pts[pts.length-1][0])}</text></svg>`};
- draw();new ResizeObserver(draw).observe(el)}
-function bars(el,data,noCum){if(!el)return;const draw=()=>{const W=el.clientWidth,H=el.clientHeight,p=24,n=data.length,bw=(W-2*p)/n;const mx=Math.max(...data.map(d=>Math.max(d[1],d[2]||0)),1);let cum=0;const cm=data.map(d=>cum+=d[1]),cmx=Math.max(...cm,1);
- el.innerHTML=`<svg>${data.map((d,i)=>{const h=(H-2*p)*d[1]/mx;return `<rect x="${p+i*bw+bw*.15}" y="${H-p-h}" width="${bw*.7}" height="${Math.max(h,0)}" rx="2" fill="currentColor" opacity=".75"><title>${esc(d[0])}: ${fm(d[1])}</title></rect>`}).join('')}${noCum?'':`<polyline fill="none" stroke="#e0115f" stroke-width="2" points="${cm.map((v,i)=>(p+i*bw+bw/2)+','+(H-p-(H-2*p)*v/cmx)).join(' ')}"/>`}${W>520?data.map((d,i)=>i%Math.ceil(n/8)?'':`<text x="${p+i*bw+bw/2}" y="${H-6}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".6">${esc(d[0])}</text>`).join(''):''}</svg>`};draw();new ResizeObserver(draw).observe(el)}
-function investments(){const I=inv(),hl=hlRows().slice(-1)[0]||{};const sheet=hl.t212||0,diff=sheet?sheet-I.total:null;
- return `<div class="grid">${kpi('Value (est.)',fm(I.total),'positions + cash','recon')}${kpi('Unrealised P/L',sg(I.val-I.cost),pc((I.val-I.cost)/(I.cost||1)),'recon',cls(I.val-I.cost))}${kpi('Realised P/L',sg(I.real),'from sales','closed',cls(I.real))}${kpi('Dividends',fm(I.div),D.t212.divs.length+' payments','divs')}${kpi('Interest on cash',fm(I.int),'since 2023','interest')}${kpi('Net deposited',fm(I.dep),'since '+D.t212.first,'deposits')}</div>
- <div class="pan"><h3>Reconciliation with Holdings sheet <button class="btn sm" data-act="recon">Details</button></h3>${sheet?`<div class="row" data-act="recon"><span>Difference</span><div class="bar"><span class="a" style="width:${Math.min(100,Math.abs(diff)/I.total*500)}%"></span></div><span class="num ${Math.abs(diff)<=I.total*.03?'pos':'neg'}">${sg(diff)} · ${pc(diff/I.total)}</span></div><p class="note">${Math.abs(diff)<=I.total*.03?'<span class="tag">Close match</span> Within 3% of the extracts, so the sheet looks right.':'<span class="tag w">Check</span> More than 3% apart. Update old prices or check the sheet value.'}</p>`:`<p class="mut">Trading 212 has no value in the latest Holdings row (${esc(hl.date||'')}). Enter the total shown in the Trading 212 app in Monthly update; this page then checks it against the extracts.</p>`}<p class="note">${st.liveAt?`<span class="tag">Live prices</span> From the Prices tab of your budget sheet${D.builtAt?', as of '+new Date(D.builtAt).toLocaleDateString('en-GB'):''}. `:''}${I.stale?`<span class="tag w">${I.stale} without live price</span> These use the last trade price; tap one to set a price.`:''}</p></div>
- <div class="two"><div class="pan"><h3>Allocation</h3>${rows(I.ps.map(p=>[p.t,p.val,p.t,fm(p.val)+' · '+pc(p.val/I.total)]),Math.max(I.ps[0]?.val||0,I.cash),'pos')}${rows([['Cash',I.cash,'cash',fm(I.cash)+' · '+pc(I.cash/I.total)]],Math.max(I.ps[0]?.val||0,I.cash),'cash',true)}</div>
- <div class="pan"><h3>Monthly deposits <span class="mut">bars: month, line: cumulative</span></h3><div class="fig" id="depfig"></div></div></div>
- <div class="pan"><h3>Holdings <span class="chips"><button class="chip" data-act="closed">Closed positions</button><button class="chip" data-act="trades">All trades</button><button class="chip" data-act="fx">FX rates</button></span></h3><div class="scroll"><table><thead><tr><th>Ticker</th><th class="hide-s">Name</th><th class="num">Shares</th><th class="num">Price</th><th class="num">Value</th><th class="num">Cost</th><th class="num">P/L</th></tr></thead><tbody>${I.ps.map(p=>`<tr data-act="pos" data-id="${esc(p.t)}"><td><b>${esc(p.t)}</b>${p.stale?' <span class="tag w">old price</span>':''}</td><td class="hide-s">${esc(p.name)}</td><td class="num">${+p.sh.toFixed(4)}</td><td class="num">${p.pr.toFixed(2)} ${esc(p.cur)}${p.live?' <span class="tag">live</span>':''}</td><td class="num">${fm(p.val)}</td><td class="num">${fm(p.cost)}</td><td class="num ${cls(p.pl)}">${sg(p.pl)}</td></tr>`).join('')}</tbody></table></div></div>`}
-function depData(){const m={};D.t212.flows.forEach(f=>{const k=f.d.slice(0,7);m[k]=(m[k]||0)+toEur(f.v,f.c)});const ks=Object.keys(m).sort();const out=[];if(!ks.length)return out;let [y,mo]=ks[0].split('-').map(Number);const end=ym(today);for(;;){const k=y+'-'+String(mo).padStart(2,'0');if(k>='2024-01')out.push([k,m[k]||0]);if(k>=end)break;mo++;if(mo>12){mo=1;y++}}return out}
-function budget(){const m=st.month,a=monthAgg(m),cats=D.budgetCats;const plan=c=>D.plan[c]||0;
+function monthAgg(m){const a={};txAll().filter(t=>bm(t.date)===m&&cntd(t.cat)).forEach(t=>a[t.cat]=(a[t.cat]||0)+t.amt);return a}
+const months=()=>[...new Set(txAll().map(t=>bm(t.date)))].sort();
+// ---------- automatic values ----------
+let RE=F.revEnd||{date:'2000-01-01',cur:0,sav:0};
+function savNow(){const after=txAll().filter(t=>t.date>RE.date&&t.cat==='Savings').reduce((s,t)=>s-t.amt,0);const d=Math.max(0,days(RE.date,TODAY));const base=RE.sav+after;const interest=base*((F.sav?.rate||0)/100)*d/365;return {v:base+interest,base:RE.sav,after,interest,d}}
+function curNow(){const l=txAll().filter(t=>t.date>RE.date);return {v:RE.cur+l.reduce((s,t)=>s+t.amt,0),n:l.length}}
+function tdAt(ds,accrue){const T=F.td;if(!T||ds<T.start||ds>=T.end)return 0;return T.amount*(1+(accrue?(T.rate/100)*days(T.start,ds)/365:0))}
+// loan: back-calculated before the anchor, scheduled after it
+let LN=F.loan;let _lb=null;
+function setFacts(f){if(!f||!f.loan)return;F=f;CL=F.cls||{};RE=F.revEnd||RE;LN=F.loan;_lb=null;_inv=null}
+function loanBack(){if(_lb)return _lb;const r=LN.rate/1200;const K=mdiff(LN.start,LN.anchor.date);let B=LN.anchor.bal;const out=[B];for(let k=1;k<=K;k++){B=(B+LN.payment)/(1+r);out.push(B)}const corr=(LN.amount-B)/K;_lb=out.map((b,k)=>b+corr*k);return _lb}
+function loanSched(n){const r=LN.rate/1200;let B=LN.anchor.bal,pay=LN.payment;const out=[];let d=LN.anchor.date;for(let i=1;i<=n&&B>0.5;i++){d=addM(LN.anchor.date,i);if(LN.reset&&d>=LN.reset&&addM(d,-1)<LN.reset){const left=Math.max(1,mdiff(d,LN.end));pay=B*r/(1-Math.pow(1+r,-left))}const int=B*r;const prin=Math.min(B,pay-int);B-=prin;out.push({d,bal:B,int,prin,pay})}return out}
+function loanAt(ds){if(!LN||ds<LN.start)return 0;const m=mdiff(LN.anchor.date,ds);if(m<=0){const b=loanBack();return b[Math.min(-m,b.length-1)]}const s=loanSched(m);return s.length?s[s.length-1].bal:0}
+const houseAt=ds=>F.house&&ds>=F.house.since?F.house.value:0;
+const carAt=ds=>F.car&&ds>=F.car.bought?F.car.value:0;
+function hlRows(){const r=(st.hl||[]).slice(1).filter(x=>x&&x[0]);return r.map(x=>{const o={date:String(x[0]).slice(0,10)};COLS.forEach((c,i)=>{o[c.k]=num(x[i+1])});return o}).sort((a,b)=>a.date<b.date?-1:1)}
+function now(){const I=inv(),s=savNow(),c=curNow(),last=hlRows().slice(-1)[0]||{};const btcq=F.btc?.qty||last.crypto||0;
+ const o={date:TODAY,t212:I.total,sav:s.v,cur:c.v,td:tdAt(TODAY,true),crypto:btcq*(st.btc||0),car:last.other||carAt(TODAY),house:last.house||houseAt(TODAY),loan:loanAt(TODAY)||last.hloan||0,oliab:last.oliab||0,btcq,live:1};
+ o.assets=SER.reduce((a,[k])=>a+(o[k]||0),0);o.debt=o.loan+o.oliab;o.net=o.assets-o.debt;o.liquid=o.t212+o.sav+o.cur+o.td+o.crypto;return o}
+// monthly rows: rebuilt history + Holdings snapshots + today
+function nwRows(){const H=(st.hist||D.hist||[]).filter(x=>x&&x[0]).map(x=>({date:String(x[0]).slice(0,10),td:num(x[1]),sav:num(x[2]),cur:num(x[3]),t212:num(x[4]),dep:num(x[5]),btcq:num(x[7]),crypto:num(x[9]),est:1}));
+ const m=new Map(H.map(r=>[r.date,r]));
+ hlRows().forEach(r=>{const o=m.get(r.date)||{};m.set(r.date,{...o,date:r.date,td:r.td||o.td||0,sav:r.sav||o.sav||0,cur:r.cash||o.cur||0,t212:r.t212||o.t212||0,btcq:r.crypto||o.btcq||0,crypto:o.crypto||(r.crypto*(st.btc||0)),car:r.other,house:r.house,loan:r.hloan,snap:1,est:0})});
+ const rows=[...m.values()].sort((a,b)=>a.date<b.date?-1:1).map(r=>{const o={...r};if(o.car==null)o.car=carAt(o.date);if(o.house==null)o.house=houseAt(o.date);if(o.loan==null)o.loan=loanAt(o.date);o.assets=SER.reduce((a,[k])=>a+(o[k]||0),0);o.net=o.assets-(o.loan||0);o.liquid=(o.t212||0)+(o.sav||0)+(o.cur||0)+(o.td||0)+(o.crypto||0);return o});
+ const n=now();if(!rows.length||rows[rows.length-1].date<TODAY)rows.push(n);else Object.assign(rows[rows.length-1],{...n,snap:rows[rows.length-1].snap});return rows}
+// projections
+function projRows(yrs,rate){const n=now(),p=st.proj;const inv=p.inv??-(D.plan.Investing||0),sv=p.sav??-(D.plan.Savings||0);const months=Math.round(yrs*12);const ls=loanSched(mdiff(LN?.anchor.date||TODAY,TODAY)+months+1);
+ let t=n.t212,s=n.sav,c=n.cur,td=n.td,cr=n.crypto,car=n.car,h=n.house;const out=[];const r=rate/1200,sr=(F.sav?.rate||0)/1200,hg=p.hg/1200,dep=(F.car?.dep||10)/1200;let invested=0;
+ for(let i=1;i<=months;i++){const d=addM(TODAY,i);t=t*(1+r)+inv;invested+=inv;s=s*(1+sr)+sv;if(td&&F.td&&d>=F.td.end){s+=F.td.amount*(1+F.td.rate/100);td=0}car*=(1-dep);h*=(1+hg);
+  const l=ls.find(x=>x.d>=d);const loan=LN?(l?l.bal:0):n.loan;const o={date:d,t212:t,sav:s,cur:c,td,crypto:cr,car,house:h,loan,proj:1,invested};o.assets=t+s+c+td+cr+car+h;o.net=o.assets-loan;o.liquid=t+s+c+td+cr;out.push(o)}return out}
+// ---------- charts ----------
+function niceTicks(mn,mx,n=4){if(mx===mn){mx=mn+1}const span=mx-mn,step0=span/n,mag=Math.pow(10,Math.floor(Math.log10(step0))),f=step0/mag,step=(f<1.5?1:f<3?2:f<7?5:10)*mag;const lo=Math.floor(mn/step)*step,hi=Math.ceil(mx/step)*step;const t=[];for(let v=lo;v<=hi+step/2;v+=step)t.push(v);return t}
+function chart(el,cfg){if(!el)return;el.innerHTML='';const tip=document.createElement('div');tip.className='tip';
+ const draw=()=>{const W=el.clientWidth,H=el.clientHeight;if(!W)return;const pl=W<500?44:56,pr=14,pt=14,pb=28;const R=cfg.rows.filter(r=>r);
+  if(R.length<2){el.innerHTML=`<svg><text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="14">Not enough history yet</text></svg>`;return}
+  const ser=cfg.series.filter(s=>!(cfg.hide&&cfg.hide.has(s[0])));const lines=(cfg.lines||[]).filter(s=>!(cfg.hide&&cfg.hide.has(s[0])));
+  const stk=R.map(r=>{let a=0;return ser.map(s=>{const v=Math.max(0,r[s[0]]||0);const y0=a;a+=v;return [y0,a]})});
+  let ys=[0];stk.forEach(a=>a.length&&ys.push(a[a.length-1][1]));lines.forEach(l=>R.forEach(r=>{if(r[l[0]]!=null&&isFinite(r[l[0]]))ys.push(r[l[0]])}));if(cfg.band)R.forEach(r=>{if(r[cfg.band[0]]!=null){ys.push(r[cfg.band[0]],r[cfg.band[1]])}});
+  const tk=niceTicks(Math.min(...ys),Math.max(...ys));const mn=tk[0],mx=tk[tk.length-1];
+  const t0=P(R[0].date).getTime(),t1=P(R[R.length-1].date).getTime();const sx=d=>pl+(P(d).getTime()-t0)/((t1-t0)||1)*(W-pl-pr);const sy=v=>pt+(1-(v-mn)/((mx-mn)||1))*(H-pt-pb);
+  let g='';tk.forEach(v=>{g+=`<line x1="${pl}" x2="${W-pr}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--grid)"/><text x="${pl-8}" y="${sy(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${fk(v)}</text>`});
+  const yrSpan=(t1-t0)/3.15e10;let xs=[];const y0=P(R[0].date).getFullYear(),y1=P(R[R.length-1].date).getFullYear();
+  if(yrSpan>2.5){const st2=Math.ceil((y1-y0+1)/(W<500?4:8));for(let y=y0+1;y<=y1;y+=st2)xs.push([y+'-01-01',String(y)])}else{const n=W<500?4:7;for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n;const d=new Date(t);xs.push([iso(d),d.toLocaleString('en',{month:'short',year:'2-digit'})])}}
+  xs.forEach(([d,l])=>{if(P(d).getTime()<t0||P(d).getTime()>t1)return;g+=`<text x="${sx(d)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mut)">${l}</text>`});
+  if(cfg.band){const up=R.filter(r=>r[cfg.band[1]]!=null);if(up.length>1)g+=`<path d="M${up.map(r=>sx(r.date)+','+sy(r[cfg.band[1]])).join('L')}L${up.slice().reverse().map(r=>sx(r.date)+','+sy(r[cfg.band[0]])).join('L')}Z" fill="var(--c8)" opacity=".1"/>`}
+  ser.forEach((s,j)=>{const top=R.map((r,i)=>sx(r.date)+','+sy(stk[i][j][1])),bot=R.map((r,i)=>sx(r.date)+','+sy(stk[i][j][0])).reverse();g+=`<path d="M${top.join('L')}L${bot.join('L')}Z" fill="${s[2]}" opacity="${cfg.proj?'.8':'.85'}"/>`});
+  if(cfg.mark!=null&&R[cfg.mark]){const x=sx(R[cfg.mark].date);g+=`<rect x="${x}" y="${pt}" width="${W-pr-x}" height="${H-pt-pb}" fill="var(--pan)" opacity=".2"/><line x1="${x}" x2="${x}" y1="${pt}" y2="${H-pb}" stroke="var(--mut)" stroke-dasharray="4 4"/><text x="${x+6}" y="${pt+12}" font-size="11" fill="var(--mut)">Projection</text>`}
+  lines.forEach(l=>{const pts=R.filter(r=>r[l[0]]!=null&&isFinite(r[l[0]]));if(pts.length>1)g+=`<path d="M${pts.map(r=>sx(r.date)+','+sy(r[l[0]])).join('L')}" fill="none" stroke="${l[2]}" stroke-width="${l[3]?2:2.5}" ${l[3]?'stroke-dasharray="6 5"':''} stroke-linejoin="round"/>`});
+  (cfg.dots||[]).forEach(dk=>R.forEach(r=>{if(r[dk])g+=`<circle cx="${sx(r.date)}" cy="${sy(r.net??0)}" r="3.5" fill="var(--pan)" stroke="var(--c8)" stroke-width="2"/>`}));
+  g+=`<line id="cx" x1="0" x2="0" y1="${pt}" y2="${H-pb}" stroke="var(--ink)" opacity="0"/><rect x="${pl}" y="0" width="${W-pl-pr}" height="${H}" fill="transparent" id="hov"/>`;
+  el.innerHTML=`<svg role="img" aria-label="${esc(cfg.label||'chart')}">${g}</svg>`;el.appendChild(tip);
+  const hov=el.querySelector('#hov'),cx=el.querySelector('#cx');
+  const show=e=>{const b=el.getBoundingClientRect();const x=(e.touches?e.touches[0].clientX:e.clientX)-b.left;let bi=0,bd=1e9;R.forEach((r,i)=>{const d=Math.abs(sx(r.date)-x);if(d<bd){bd=d;bi=i}});const r=R[bi];const X=sx(r.date);cx.setAttribute('x1',X);cx.setAttribute('x2',X);cx.setAttribute('opacity','.35');
+   const tot=ser.reduce((s,q)=>s+(r[q[0]]||0),0);tip.innerHTML=`<b>${r.live?'Today':r.proj?mname(r.date)+' (projection)':dname(r.date)}</b>${r.est?' <span class="tag w">est.</span>':''}${ser.slice().reverse().map(s=>r[s[0]]?`<div><span><span class="sw" style="background:${s[2]}"></span>${s[1]}</span><span class="num">${fm(r[s[0]])}</span></div>`:'').join('')}${ser.length>1?`<div style="border-top:1px solid var(--line);margin-top:4px;padding-top:4px"><span>Total</span><b class="num">${fm(tot)}</b></div>`:''}${lines.map(l=>r[l[0]]!=null?`<div><span><span class="sw" style="background:${l[2]}"></span>${l[1]}</span><span class="num">${fm(r[l[0]])}</span></div>`:'').join('')}${cfg.band&&r[cfg.band[0]]!=null?`<div><span class="mut">Range</span><span class="num mut">${fk(r[cfg.band[0]])}–${fk(r[cfg.band[1]])}</span></div>`:''}`;
+   tip.style.display='block';const tw=tip.offsetWidth;tip.style.left=Math.min(Math.max(0,X+12+tw>W?X-tw-12:X+12),W-tw)+'px';tip.style.top='6px'};
+  hov.addEventListener('pointermove',show);hov.addEventListener('pointerdown',show);hov.addEventListener('pointerleave',()=>{tip.style.display='none';cx.setAttribute('opacity','0')})};
+ draw();if(!el._ro){el._ro=new ResizeObserver(()=>{if(el._w!==el.clientWidth){el._w=el.clientWidth;draw()}});el._ro.observe(el)}el._draw=draw}
+function donut(parts,size=150){const tot=parts.reduce((s,p)=>s+Math.max(0,p[1]),0)||1;let a=-Math.PI/2;const R=size/2-6,r=R*.62,c=size/2;
+ const arcs=parts.filter(p=>p[1]>0).map(p=>{const f=p[1]/tot,a2=a+f*Math.PI*2,lg=f>.5?1:0;const pt=(ang,rad)=>[c+rad*Math.cos(ang),c+rad*Math.sin(ang)];const [x1,y1]=pt(a,R),[x2,y2]=pt(a2-1e-4,R),[x3,y3]=pt(a2-1e-4,r),[x4,y4]=pt(a,r);const d=`M${x1},${y1}A${R},${R} 0 ${lg} 1 ${x2},${y2}L${x3},${y3}A${r},${r} 0 ${lg} 0 ${x4},${y4}Z`;a=a2;return `<path d="${d}" fill="${p[2]}"><title>${esc(p[0])}: ${fm(p[1])} (${pc(f)})</title></path>`}).join('');
+ return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="allocation">${arcs}</svg><div style="flex:1;min-width:150px">${parts.filter(p=>p[1]>0).map(p=>`<div style="display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0"><span><span class="sw" style="background:${p[2]}"></span>${esc(p[0])}</span><span class="num">${pc(p[1]/tot,0)} <span class="mut">${fk(p[1])}</span></span></div>`).join('')}</div></div>`}
+function bars(el,data,opt={}){if(!el)return;const draw=()=>{const W=el.clientWidth,H=el.clientHeight;if(W<60||!data.length)return;const pl=44,pb=24,pt=10,n=data.length,bw=(W-pl-8)/n;const vals=data.flatMap(d=>[d[1],d[2]||0]);const tk=niceTicks(Math.min(0,...vals),Math.max(...vals,1));const mn=tk[0],mx=tk[tk.length-1];const sy=v=>pt+(1-(v-mn)/(mx-mn))*(H-pt-pb);
+ let g=tk.map(v=>`<line x1="${pl}" x2="${W}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--grid)"/><text x="${pl-6}" y="${sy(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${(opt.f||fk)(v)}</text>`).join('');
+ g+=data.map((d,i)=>{const y=sy(Math.max(0,d[1])),h=Math.abs(sy(d[1])-sy(0));return `<rect x="${pl+i*bw+bw*.15}" y="${y}" width="${bw*.7}" height="${Math.max(h,1)}" rx="2" fill="${d[1]<0?'var(--neg)':opt.c||'var(--c1)'}"><title>${esc(d[0])}: ${fm(d[1])}</title></rect>`+(d[2]!=null?`<line x1="${pl+i*bw+bw*.05}" x2="${pl+i*bw+bw*.95}" y1="${sy(d[2])}" y2="${sy(d[2])}" stroke="var(--ink)" stroke-width="2"/>`:'')}).join('');
+ const every=Math.ceil(n/(W<500?5:10));g+=data.map((d,i)=>i%every?'':`<text x="${pl+i*bw+bw/2}" y="${H-6}" font-size="11" text-anchor="middle" fill="var(--mut)">${esc(d[0])}</text>`).join('');el.innerHTML=`<svg>${g}</svg>`};draw();new ResizeObserver(draw).observe(el)}
+const legend=(id,list)=>`<div class="leg">${list.map(s=>`<button data-act="tog" data-id="${id}|${s[0]}" aria-pressed="${!st.hide[id].has(s[0])}"><span class="sw" style="background:${s[2]}"></span>${s[1]}</button>`).join('')}</div>`;
+const rchips=(id,opts)=>`<span class="chips">${opts.map(([k,l])=>`<button class="chip" data-act="rng" data-id="${id}|${k}" aria-pressed="${st.rng[id]===k}">${l}</button>`).join('')}</span>`;
+function cut(rows,k){if(k==='all')return rows;const y=+k;const from=iso(new Date(today.getFullYear()-y,today.getMonth(),today.getDate()));return rows.filter(r=>r.date>=from)}
+// ---------- monthly checklist ----------
+const next10=()=>{const d=new Date(today.getFullYear(),today.getMonth(),10);if(today.getDate()>10)d.setMonth(d.getMonth()+1);return iso(d)};
+const ckKey=()=>{const d=new Date(today);if(d.getDate()<10)d.setMonth(d.getMonth()-1);return ym(d)};
+function ckItems(){const k=ckKey(),m=P(k+'-10'),L=[];const lastExport=D.t212.last||RE.date;
+ L.push(['t212','Trading 212: export a new CSV',[`In the Trading 212 app: History, Export, from ${dname(lastExport)} to today, all data types.`,'Upload the file to the Trading 212 folder in Google Drive.','Value, positions and cash then rebuild from it automatically.'],'https://drive.google.com/drive/folders/1oPEZCMFDCQ87ogIwHFfcTH5pBRv6XQkR']);
+ L.push(['rev','Revolut: export the account statement',['Revolut app: EUR account, Statement, Excel, 1 Jan to today.','Replace “Personal revolut.xlsx” in Google Drive with it.','New spending, cash and savings transfers come from this file.'],'https://drive.google.com/drive/search?q=revolut']);
+ L.push(['revs','Revolut: export the savings pocket statement',['Savings pocket, Statement, Excel, 1 Jan to today.','Replace “savings revolut.xlsx” in Google Drive.'],'https://drive.google.com/drive/search?q=revolut']);
+ L.push(['bud','Budget: review last month',['Open Budget, check plan vs actual for the month that just ended.','Fix any category marked “?” in the Transactions tab of the sheet.'],null,'budget']);
+ L.push(['snap','Save this month’s snapshot',['Press Open snapshot, then Save (in the Claude app) or Copy row (on the phone).','All values are filled in automatically.'],null,'snap']);
+ if(LN&&LN.reset){const r=P(LN.reset);if(Math.abs(r-m)<45*864e5)L.push(['loan','Loan rate resets '+dname(LN.reset),['Check the new monthly payment with the bank and tell Claude, so projections stay right.']])}
+ if(F.td){const e=P(F.td.end);if(e-m<40*864e5&&e-m>-40*864e5)L.push(['td','Term deposit matures '+dname(F.td.end),[`Payout about ${fm2(F.td.amount*(1+F.td.rate/100))}. Decide: renew, move to savings, or invest.`]])}
+ if(m.getMonth()===0)L.push(['house','Yearly: check the house value on Untu.lt',['Enter it in the snapshot so net worth stays realistic.']]);
+ return L}
+const ckDone=()=>{const s=st.chk[ckKey()]||{};const L=ckItems();return [L.filter(i=>s[i[0]]).length,L.length]};
+// ---------- header ----------
+function header(){const n=now(),rows=nwRows();const prev=rows.filter(r=>r.date<=addM(TODAY,-1)).pop();$('#nw').textContent=fm(n.net);
+ $('#nwc').innerHTML=prev?`<span class="${cls(n.net-prev.net)}" style="color:inherit">${sg(n.net-prev.net)}</span> since ${dname(prev.date)} · assets ${fk(n.assets)}, debt ${fk(n.debt)}`:'';
+ const [d,t]=ckDone(),dueNow=today.getDate()>=10&&d<t;const el=$('#due');el.classList.toggle('late',dueNow);
+ $('#dueT').textContent=dueNow?`On the 10th: ${d} of ${t} done`:d>=t?`Month done · next on ${dname(next10())}`:`Next update ${dname(next10())}`;$('#dueB').textContent=dueNow?'Continue':'Checklist'}
+function tabs(){const [d,t]=ckDone();$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab" role="tab" aria-selected="${st.tab===k}" data-t="${k}">${l}${k==='monthly'&&today.getDate()>=10&&d<t?'<span class="dot"></span>':''}</button>`).join('')}
+function kpi(l,v,sub,act,c='',src=''){return `<button class="kpi" data-act="${act||''}">${src?`<span class="src tag ${src==='auto'?'g':'b'}">${src}</span>`:''}<small>${l}</small><b class="${c}">${v}</b>${sub?`<i>${sub}</i>`:''}</button>`}
+function barRows(list,max,act,accent){return list.map(([l,v,id,x,col])=>`<div class="row" data-act="${act}" data-id="${esc(id??l)}"><span>${col?`<span class="sw" style="background:${col}"></span>`:''}${esc(l)}</span><div class="bar"><span class="${accent?'a':''}" style="width:${max?Math.min(100,Math.abs(v)/max*100):0}%;${col?'background:'+col:''}"></span></div><span class="num">${x??fm(v)}</span></div>`).join('')}
+// ---------- insights ----------
+function insights(){const I=inv(),ps=I.ps,n=now();const ok=[],wa=[],id=[];const etf=ps.filter(p=>p.type==='ETF').reduce((s,p)=>s+p.val,0),stk=ps.filter(p=>p.type==='Stock');const stv=stk.reduce((s,p)=>s+p.val,0);
+ const cashSh=I.cash/I.total,us=ps.reduce((s,p)=>s+p.val*p.us,0)/(I.val||1);const closed=D.t212.positions.filter(p=>p.sh<=0).map(p=>sumC(p.realized));const wins=closed.filter(v=>v>0).length;
+ const m12=new Set(D.t212.flows.filter(f=>f.v>0&&f.d.slice(0,7)>ym(new Date(today.getFullYear()-1,today.getMonth(),1))).map(f=>f.d.slice(0,7))).size;
+ if(I.irr!=null)(I.irr>0.04?ok:wa).push([`Money-weighted return about <b>${pc(I.irr)}</b> a year since ${D.t212.first.slice(0,4)}: ${sg(I.gain)} on ${fm(I.dep)} put in.`,'go:investments']);
+ if(m12>=9)ok.push([`You invested in <b>${m12} of the last 12 months</b>. Regular buying smooths out entry prices.`,'deposits']);
+ if(etf/(I.val||1)>.6)ok.push([`<b>${pc(etf/I.val,0)}</b> of holdings are broad ETFs, so risk is spread over thousands of companies.`,'alloc']);
+ const best=ps.slice().sort((a,b)=>b.pl-a.pl)[0];if(best&&best.pl>0)ok.push([`Best holding: <b>${esc(best.t)}</b> ${sg(best.pl)} (${spc(best.ret)}).`,'pos:'+best.t]);
+ if(I.fees<I.dep*.005)ok.push([`Costs are low: ${fm2(I.fees)} in FX fees and taxes on ${fm(I.dep)} deposited.`,'costs']);
+ if(cashSh>.1)wa.push([`<b>${pc(cashSh,0)}</b> of Trading 212 (${fm(I.cash)}) is cash. It earned ${fm(I.int12)} interest in the last 12 months.`,'cash']);
+ const losers=ps.filter(p=>p.ret<-.1);if(losers.length)wa.push([`${losers.length} holding${losers.length>1?'s are':' is'} more than 10% below cost: ${losers.map(p=>`<b>${esc(p.t)}</b> ${spc(p.ret)}`).join(', ')}.`,'winlose']);
+ if(stk.length>=4)wa.push([`${stk.length} single stocks make up ${pc(stv/I.val,0)} of holdings; ${stk.filter(p=>p.val<300).length} of them are under €300 each.`,'alloc']);
+ const glob=ps.filter(p=>p.type==='ETF'&&p.region==='Global');if(glob.length>1)wa.push([glob.map(p=>'<b>'+esc(p.t)+'</b>').join(' and ')+' both track the whole world market, so they overlap almost fully.','alloc']);
+ if(us>.5)wa.push([`About <b>${pc(us,0)}</b> of holdings are US companies once the ETFs are looked through.`,'alloc']);
+ if(closed.length>20)wa.push([`${closed.length} positions bought and sold since 2020; ${pc(wins/closed.length,0)} closed with a gain, together ${sg(I.real)}.`,'closed']);
+ const usd=ps.filter(p=>p.cur==='USD').reduce((s,p)=>s+p.val,0);if(usd/(I.val||1)>.3)wa.push([`${pc(usd/I.val,0)} of holdings are priced in US dollars, so EUR/USD moves change their value.`,'fx']);
+ if(cashSh>.1)id.push(['Decide what the Trading 212 cash is for: a buffer, a planned purchase, or money waiting to be invested.','cash']);
+ if(glob.length>1)id.push(['Consider keeping one world ETF instead of two near-identical ones, for a simpler portfolio.','alloc']);
+ if(stk.filter(p=>p.val<300).length>=2)id.push(['Small single-stock positions add tracking work for little effect; decide which ones you want to keep growing.','winlose']);
+ const p10=projRows(10,6).pop();if(p10)id.push([`At ${fm(-(D.plan.Investing||0))} a month and 6% a year, Trading 212 could be about <b>${fk(p10.t212)}</b> in 10 years.`,'go:networth']);
+ if(F.td)id.push([`The term deposit pays ${fm2(F.td.amount*F.td.rate/100)} on ${dname(F.td.end)}. Plan where that money goes next.`,'td']);
+ return {ok,wa,id}}
+const insList=(l,c,ic)=>`<ul class="ins">${l.map(([t,a])=>`<li class="${c}" data-act="${a.includes(':')?a:a}" ><i>${ic}</i><span>${t}</span></li>`).join('')}</ul>`;
+// ---------- overview ----------
+function overview(){const n=now(),I=inv(),rows=nwRows();const yr=rows.filter(r=>r.date<=addM(TODAY,-12)).pop();const cur=monthAgg(bm(today));const spent=-Object.entries(cur).filter(([c])=>!['Income','Invest & save'].includes(D.group[c])).reduce((s,[,v])=>s+v,0);const inc=Object.entries(cur).filter(([c])=>D.group[c]==='Income').reduce((s,[,v])=>s+v,0)||D.plan.Allowance||0;
+ const si=cut(rows,st.rng.si),a=si[0],b=si[si.length-1];const ch=b.liquid-a.liquid;const depR=D.t212.flows.filter(f=>f.d>a.date).reduce((s,f)=>s+toEur(f.v,f.c),0);const ins=insights();
+ const assets=SER.map(([k,l,c])=>[l,n[k],k,fm(n[k]),c]).filter(x=>x[1]>0);const mx=Math.max(...assets.map(x=>x[1]),n.debt);
+ return `<div class="grid">${kpi('Net worth',fm(n.net),yr?sg(n.net-yr.net)+' in 12 months':'','go:networth','','auto')}${kpi('Savings & investments',fm(n.liquid),'everything except house and car','go:networth','','auto')}${kpi('Investments',fm(I.total),(I.irr!=null?pc(I.irr)+' a year':'')+' · '+sg(I.gain),'go:investments','','live')}${kpi('House loan',fm(n.loan),pc(1-n.loan/(LN?.amount||1),0)+' paid off','loan','','auto')}${kpi('Budget left',fm(inc-spent-(-(D.plan.Investing||0))-(-(D.plan.Savings||0))),'this month, after investing and saving','go:budget')}</div>
+ <div class="pan"><h3>Savings &amp; investments <span class="r">${rchips('si',[['1','1Y'],['3','3Y'],['all','All']])}<button class="btn sm" data-act="lqhist">Table</button></span></h3>${legend('si',SER.slice(0,5))}<div class="fig tall" id="sifig"></div>
+ <div class="stats"><div><small>Now</small><b>${fm(n.liquid)}</b></div><div><small>Change in period</small><b class="${cls(ch)}">${sg(ch)}</b></div><div><small>Put into Trading 212</small><b>${fm(depR)}</b></div><div><small>Trading 212 growth</small><b class="${cls(b.t212-a.t212-depR)}">${sg(b.t212-a.t212-depR)}</b></div><div><small>Since</small><b>${mname(a.date)}</b></div></div>
+ <p class="note">Hover or tap the chart for the breakdown. Dashed line: money put into Trading 212. <span class="tag w">est.</span> months before today are rebuilt from your statements; Trading 212 there is at cost.</p></div>
+ <div class="two"><div class="pan"><h3>Where your money is <span class="mut">tap for history</span></h3>${barRows(assets,mx,'asset',false)}${barRows([['House loan',n.loan,'loan',fm(n.loan),'var(--c8)']],mx,'loan')}<p class="note"><span class="tag g">auto</span> All values update by themselves: prices every 15 minutes, Revolut from your transactions, the loan from its schedule.</p></div>
+ <div class="pan"><h3>What I see <span class="mut">from your data</span></h3>${insList(ins.ok.slice(0,2),'ok','✓')}<div style="height:8px"></div>${insList(ins.wa.slice(0,2),'wa','!')}<button class="btn sm" style="margin-top:12px" data-act="go:investments">Full analysis</button></div></div>`}
+// ---------- net worth ----------
+function networth(){const n=now(),rows=nwRows(),p=st.proj;const yrs=p.yrs;const pr=projRows(yrs,p.r),lo=projRows(yrs,Math.max(0,p.r-3)),hi=projRows(yrs,p.r+3);pr.forEach((r,i)=>{r.lo=lo[i].net;r.hi=hi[i].net});
+ const hist=cut(rows,st.rng.nw);const all=st.showProj?hist.concat(pr):hist;const mark=st.showProj?hist.length-1:null;all.forEach(r=>{r.nline=r.net});hist[hist.length-1].lo=hist[hist.length-1].hi=hist[hist.length-1].net;
+ const at=y=>pr[Math.min(pr.length-1,y*12-1)];const eq=n.house-n.loan;const ms=milestones(pr,n);
+ const yr=rows.filter(r=>r.date<=addM(TODAY,-12)).pop();
+ return `<div class="grid">${kpi('Net worth now',fm(n.net),yr?sg(n.net-yr.net)+' in 12 months':'','nwhist','','auto')}${kpi('Home equity',fm(eq),pc(eq/(n.house||1),0)+' of the house is yours','house')}${kpi('Loan to value',pc(n.loan/(n.house||1),0),'loan '+fk(n.loan)+' / house '+fk(n.house),'loan')}${kpi('In 1 year',fk(at(1)?.net||0),'projection, '+p.r+'% return','proj')}${kpi('In 5 years',fk(at(5)?.net||0),'projection','proj')}${yrs>=10?kpi('In 10 years',fk(at(10)?.net||0),'projection','proj'):''}</div>
+ <div class="pan"><h3>Net worth over time <span class="r">${rchips('nw',[['1','1Y'],['3','3Y'],['all','All']])}<button class="chip" data-act="projt" aria-pressed="${st.showProj}">Projection</button><button class="btn sm" data-act="nwhist">Table</button></span></h3>${legend('nw',SER.concat([['loan','House loan','var(--c8)'],['nline','Net worth','var(--acc)']]))}<div class="fig tall" id="nwfig"></div>
+ <p class="note">Areas: what you own. Red dashed line: the loan. Pink line: net worth. Shaded fan: projection with ±3% return. <span class="tag w">est.</span> House value before today is held at today’s Untu.lt value and the loan is back-calculated from your loan terms.</p></div>
+ <div class="pan"><h3>Projection settings <span class="mut">play with it</span></h3><form class="up" id="pjf">
+ <label>Investment return per year: <b id="pjr">${p.r}%</b><input type="range" min="0" max="12" step="1" name="r" value="${p.r}"></label>
+ <label>Invest per month (€): <b id="pji">${fm(p.inv??-(D.plan.Investing||0))}</b><input type="range" min="0" max="1000" step="25" name="inv" value="${p.inv??-(D.plan.Investing||0)}"></label>
+ <label>Save per month (€): <b id="pjs">${fm(p.sav??-(D.plan.Savings||0))}</b><input type="range" min="0" max="1000" step="25" name="sav" value="${p.sav??-(D.plan.Savings||0)}"></label>
+ <label>House value growth per year: <b id="pjh">${p.hg}%</b><input type="range" min="-2" max="6" step="0.5" name="hg" value="${p.hg}"></label>
+ <label>Years ahead<select name="yrs">${[1,3,5,10,15,20,27].map(y=>`<option ${y==yrs?'selected':''} value="${y}">${y}${y===27?' (loan end)':''}</option>`).join('')}</select></label></form>
+ <h3 style="margin-top:16px">Milestones</h3><div class="scroll">${tbl(['When','What'],ms.map(m=>[`<b>${esc(m[0])}</b>`,m[1]]))}</div>
+ <p class="note">Assumptions: savings pocket ${F.sav?.rate}% a year; term deposit paid out into savings on ${F.td?dname(F.td.end):'-'}; car loses ${F.car?.dep||10}% a year (guess); loan payment recalculated at the ${LN?dname(LN.reset):''} rate reset to finish by ${LN?dname(LN.end):''}. Current account kept flat.</p></div>
+ <div class="three"><div class="pan" data-act="loan" style="cursor:pointer"><h3>House loan <span class="tag g">auto</span></h3>${loanBox()}</div>
+ <div class="pan" data-act="td" style="cursor:pointer"><h3>Term deposit <span class="tag g">auto</span></h3>${tdBox()}</div>
+ <div class="pan" data-act="sav" style="cursor:pointer"><h3>Revolut savings <span class="tag g">auto</span></h3>${savBox()}</div></div>`}
+function milestones(pr,n){const ms=[];const chk=(f,txt)=>{const r=pr.find(f);if(r)ms.push([r.date,txt(r)])};
+ if(F.td&&F.td.end>TODAY)ms.push([F.td.end,`Term deposit pays out ${fm2(F.td.amount*(1+F.td.rate/100))}`]);
+ if(LN&&LN.reset>TODAY)ms.push([LN.reset,'Loan rate resets (Euribor + '+LN.margin+'%), payment recalculated']);
+ const step=n.net<100000?25000:50000;const tgt=Math.ceil((n.net+1)/step)*step;chk(r=>r.net>=tgt,r=>`Net worth passes ${fk(tgt)}`);chk(r=>r.net>=tgt+step,r=>`Net worth passes ${fk(tgt+step)}`);
+ chk(r=>r.loan<=100000,r=>'Loan below €100k');chk(r=>r.liquid>=50000,r=>'Savings &amp; investments pass €50k');chk(r=>r.t212>=50000,r=>'Trading 212 passes €50k');chk(r=>r.house>0&&r.loan/r.house<.5,r=>'Loan under half the house value');chk(r=>r.loan<=1,r=>'Loan paid off');
+ if(!ms.length)ms.push([TODAY,'No milestones in this range; try more years.']);
+ return ms.sort((a,b)=>a[0]<b[0]?-1:1).map(m=>[mname(m[0]),m[1]])}
+function loanBox(){if(!LN)return '';const n=now();const paid=LN.amount-n.loan;const s=loanSched(400);const nx=s[0]||{};const after=s.find(x=>x.d>=LN.reset)||nx;const end=s[s.length-1];
+ return `<div class="stats" style="margin-top:0"><div><small>Balance</small><b>${fm(n.loan)}</b></div><div><small>Paid off</small><b>${fm(paid)}</b></div><div><small>Rate</small><b>${LN.rate}%</b></div><div><small>Payment</small><b>${fm2(LN.payment)}</b></div></div>
+ <div class="prog" style="margin:12px 0 6px"><span style="width:${paid/LN.amount*100}%"></span></div><p class="mut">${pc(paid/LN.amount,1)} of ${fm(LN.amount)} repaid · next month ${fm2(nx.int||0)} interest, ${fm2(nx.prin||0)} principal · after the ${dname(LN.reset)} reset about ${fm2(after.pay||0)} a month · last payment ${end?mname(end.d):'-'}</p>`}
+function tdBox(){const T=F.td;if(!T)return '<p class="mut">No term deposit.</p>';const d=days(T.start,TODAY),L=days(T.start,T.end);const acc=T.amount*T.rate/100*Math.max(0,d)/365;
+ return `<div class="stats" style="margin-top:0"><div><small>Principal</small><b>${fm(T.amount)}</b></div><div><small>Earned so far</small><b class="pos">${fm2(acc)}</b></div><div><small>At maturity</small><b>${fm2(T.amount*(1+T.rate/100))}</b></div></div><div class="prog" style="margin:12px 0 6px"><span style="width:${Math.min(100,d/L*100)}%"></span></div><p class="mut">${T.rate}% · ${dname(T.start)} to ${dname(T.end)} · ${Math.max(0,Math.round(L-d))} days left · interest paid at the end</p>`}
+function savBox(){const s=savNow();const r=F.sav?.rate||0;return `<div class="stats" style="margin-top:0"><div><small>Balance now</small><b>${fm2(s.v)}</b></div><div><small>Interest a month</small><b class="pos">${fm2(s.v*r/1200)}</b></div><div><small>Rate</small><b>${r}%</b></div></div><p class="mut" style="margin-top:10px">Statement ${fm2(s.base)} on ${dname(RE.date)}${s.after?` + ${fm2(s.after)} moved in since`:''} + ${fm2(s.interest)} interest (paid every morning).</p>`}
+// ---------- investments ----------
+const RC={US:'var(--c1)',Global:'var(--c2)','World ex-US':'var(--c3)','Emerging markets':'var(--c4)',India:'var(--c5)',Eurozone:'var(--c7)',Other:'var(--c6)',Cash:'var(--c6)'};
+function investments(){const I=inv(),ps=I.ps,ins=insights();const by=(f)=>{const m={};ps.forEach(p=>{const k=f(p);m[k]=(m[k]||0)+p.val});return m};
+ const typ=by(p=>p.type==='ETF'?'ETFs':'Single stocks');typ.Cash=I.cash;const reg=by(p=>p.region);const cur=by(p=>p.cur==='GBX'?'GBP':p.cur);const usx=ps.reduce((s,p)=>s+p.val*p.us,0);
+ const parts=[['Unrealised (open positions)',I.val-I.cost],['Realised (sold)',I.real],['Dividends',I.div+I.adj],['Interest on cash',I.int],['Fees and taxes',-I.fees]];const other=I.gain-parts.reduce((s,x)=>s+x[1],0);parts.push(['FX and other',other]);const pm=Math.max(...parts.map(x=>Math.abs(x[1])),1);
+ const wl=ps.slice().sort((a,b)=>b.pl-a.pl);const wm=Math.max(...wl.map(p=>Math.abs(p.pl)),1);
+ const closed=D.t212.positions.filter(p=>p.sh<=0).map(p=>({...p,r:sumC(p.realized)}));const wins=closed.filter(p=>p.r>0);
+ const sheet=(hlRows().slice(-1)[0]||{}).t212||0,diff=sheet?sheet-I.total:null;
+ return `<div class="grid">${kpi('Value',fm(I.total),'positions + cash','recon','','live')}${kpi('Gain vs money put in',sg(I.gain),spc(I.gain/(I.dep||1)),'gain',cls(I.gain))}${kpi('Return per year',I.irr!=null?pc(I.irr):'–','money-weighted (XIRR)','gain',cls(I.irr))}${kpi('Unrealised',sg(I.val-I.cost),spc((I.val-I.cost)/(I.cost||1)),'winlose',cls(I.val-I.cost))}${kpi('Dividends',fm(I.div),D.t212.divs.length+' payments','divs')}${kpi('Fees & taxes',fm2(I.fees),pc(I.fees/(I.dep||1),2)+' of deposits','costs')}</div>
+ <div class="three"><div class="pan"><h3>Going well</h3>${insList(ins.ok,'ok','✓')}</div><div class="pan"><h3>Watch</h3>${insList(ins.wa,'wa','!')}</div><div class="pan"><h3>Worth considering</h3>${insList(ins.id,'id','→')}<p class="note">General observations from your own data, not financial advice.</p></div></div>
+ <div class="two"><div class="pan"><h3>Where the gain comes from <button class="btn sm" data-act="gain">Details</button></h3>${parts.map(([l,v])=>`<div class="row" data-act="gain"><span>${l}</span><div class="dv"><div>${v<0?`<span class="l" style="width:${Math.abs(v)/pm*100}%"></span>`:''}</div><div>${v>0?`<span class="g" style="width:${v/pm*100}%"></span>`:''}</div></div><span class="num ${cls(v)}">${sg(v)}</span></div>`).join('')}<div class="row" style="font-weight:700"><span>Total gain</span><div></div><span class="num ${cls(I.gain)}">${sg(I.gain)}</span></div></div>
+ <div class="pan"><h3>Winners and losers <span class="mut">open positions, € vs cost</span></h3>${wl.map(p=>`<div class="row" data-act="pos" data-id="${esc(p.t)}"><span><b>${esc(p.t)}</b> <span class="mut">${spc(p.ret)}</span></span><div class="dv"><div>${p.pl<0?`<span class="l" style="width:${Math.abs(p.pl)/wm*100}%"></span>`:''}</div><div>${p.pl>0?`<span class="g" style="width:${p.pl/wm*100}%"></span>`:''}</div></div><span class="num ${cls(p.pl)}">${sg(p.pl)}</span></div>`).join('')}</div></div>
+ <div class="three"><div class="pan" data-act="alloc" style="cursor:pointer"><h3>By type</h3>${donut(Object.entries(typ).map(([k,v],i)=>[k,v,['var(--c1)','var(--c5)','var(--c6)'][i]]))}</div>
+ <div class="pan" data-act="alloc" style="cursor:pointer"><h3>By region <span class="mut">US look-through ${pc(usx/(I.val||1),0)}</span></h3>${donut(Object.entries(reg).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v,RC[k]||'var(--c6)']))}</div>
+ <div class="pan" data-act="fx" style="cursor:pointer"><h3>By price currency</h3>${donut(Object.entries(cur).sort((a,b)=>b[1]-a[1]).map(([k,v],i)=>[k,v,['var(--c1)','var(--c2)','var(--c4)'][i]||'var(--c6)']))}</div></div>
+ <div class="two"><div class="pan"><h3>Money put in per month <span class="mut">since 2024</span></h3><div class="fig sm" id="depfig"></div></div>
+ <div class="pan"><h3>Trading history <button class="btn sm" data-act="closed">Closed positions</button></h3><div class="stats" style="margin-top:0"><div><small>Positions closed</small><b>${closed.length}</b></div><div><small>Closed with gain</small><b>${pc(wins.length/(closed.length||1),0)}</b></div><div><small>Realised total</small><b class="${cls(I.real)}">${sg(I.real)}</b></div><div><small>Trades</small><b>${D.t212.trades.length}</b></div></div><div class="fig sm" id="tyfig" style="margin-top:12px"></div><p class="note">Bars: trades per year.</p></div></div>
+ <div class="pan"><h3>Holdings <span class="r"><button class="chip" data-act="trades">All trades</button><button class="chip" data-act="fx">FX rates</button><button class="chip" data-act="recon">Check vs Holdings sheet</button></span></h3><div class="scroll"><table><thead><tr><th>Ticker</th><th class="hide-s">Type</th><th class="num">Weight</th><th class="num">Value</th><th class="num">P/L</th><th class="num hide-s">Per year</th><th class="num hide-s">Held since</th></tr></thead><tbody>${ps.map(p=>`<tr data-act="pos" data-id="${esc(p.t)}"><td><b>${esc(p.t)}</b> <span class="mut hide-s">${esc(p.name)}</span>${p.stale?' <span class="tag w">old price</span>':p.live?' <span class="tag g">live</span>':''}</td><td class="hide-s">${esc(p.type)} · ${esc(p.region)}</td><td class="num">${pc(p.val/I.total)}</td><td class="num">${fm(p.val)}</td><td class="num ${cls(p.pl)}">${sg(p.pl)} <span class="mut">${spc(p.ret)}</span></td><td class="num hide-s ${cls(p.cagr)}">${p.cagr!=null?spc(p.cagr):'<span class="mut">&lt;1y</span>'}</td><td class="num hide-s">${mname(p.first)}</td></tr>`).join('')}<tr data-act="cash"><td><b>Cash</b></td><td class="hide-s">EUR, USD, GBP</td><td class="num">${pc(I.cash/I.total)}</td><td class="num">${fm(I.cash)}</td><td></td><td class="hide-s"></td><td class="hide-s"></td></tr></tbody></table></div>
+ <p class="note">${sheet?(Math.abs(diff)<=I.total*.03?'<span class="tag g">matches</span> Holdings sheet is within 3% of this value.':'<span class="tag w">check</span> Holdings sheet differs by '+spc(diff/I.total)+'.'):''} Prices: ${st.liveAt?'live from Google Finance':'as of '+new Date(D.builtAt).toLocaleDateString('en-GB')}. “Per year” is approximate for positions bought in several steps.</p></div>`}
+function depData(){const m={};D.t212.flows.forEach(f=>{const k=f.d.slice(0,7);m[k]=(m[k]||0)+toEur(f.v,f.c)});const out=[];let d=P('2024-01-10');while(ym(d)<=ym(today)){const k=ym(d);out.push([P(k+'-10').toLocaleString('en',{month:'short',year:'2-digit'}),m[k]||0]);d.setMonth(d.getMonth()+1)}return out}
+// ---------- budget ----------
+function budget(){const m=st.month,a=monthAgg(m),cats=D.budgetCats;const plan=c=>D.plan[c]||0;const ms=months().filter(x=>x>='2026-06');
  const inc=cats.filter(c=>D.group[c]==='Income').reduce((s,c)=>s+(a[c]||0),0),is=cats.filter(c=>D.group[c]==='Invest & save').reduce((s,c)=>s+(a[c]||0),0);const sp=Object.entries(a).reduce((s,[,v])=>s+v,0)-inc-is;
  const exp=cats.filter(c=>D.group[c]!=='Income').map(c=>[c,-(a[c]||0),-plan(c)]).filter(x=>x[1]||x[2]);const mx=Math.max(...exp.map(x=>Math.max(x[1],x[2])),1);
- return `<div class="chips" style="margin-bottom:12px">${months.filter(x=>x>='2026-06').map(x=>`<button class="chip" aria-pressed="${x===m}" data-act="month" data-id="${x}">${new Date(x+'-01T12:00').toLocaleString('en',{month:'short',year:'2-digit'})}</button>`).join('')}<button class="chip" data-act="early">Before June</button></div>
- <div class="grid">${kpi('Income',fm(inc),'allowance + refunds','cat:Allowance')}${kpi('Invested + saved',fm(-is),'Trading 212 + pocket','cat:Investing')}${kpi('Spent',fm(-sp),'plan '+fm(-cats.filter(c=>!['Income','Invest & save'].includes(D.group[c])).reduce((s,c)=>s+plan(c),0)),'month-tx')}${kpi('Left',sg(inc+is+sp),'income minus all out','month-tx',cls(inc+is+sp))}</div>
+ const start=P(m+'-10'),end=new Date(start);end.setMonth(end.getMonth()+1);const tot=(end-start)/864e5,gone=Math.min(tot,Math.max(1,(today-start)/864e5+1));const isCur=m===bm(today);const planSp=-cats.filter(c=>!['Income','Invest & save'].includes(D.group[c])).reduce((s,c)=>s+plan(c),0);const fc=-sp/gone*tot;
+ return `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px"><div class="chips">${ms.map(x=>`<button class="chip" aria-pressed="${x===m}" data-act="month" data-id="${x}">${P(x+'-10').toLocaleString('en',{month:'short',year:'2-digit'})}</button>`).join('')}<button class="chip" data-act="early">Before June</button></div><button class="btn pri sm" data-act="addtx">+ Add transaction</button></div>
+ <div class="grid">${kpi('Income',fm(inc),'allowance + refunds','cat:Allowance')}${kpi('Invested + saved',fm(-is),'Trading 212 + pocket','cat:Investing')}${kpi('Spent',fm(-sp),'plan '+fm(planSp),'month-tx')}${kpi('Left',sg(inc+is+sp),'income minus all out','month-tx',cls(inc+is+sp))}${isCur?kpi('Forecast spending',fm(fc),`at this pace, ${Math.round(tot-gone)} days left`,'month-tx',fc>planSp?'neg':'pos'):''}</div>
  <div class="two"><div class="pan"><h3>Plan vs actual <span class="mut">bar: actual, mark: plan</span></h3>${exp.map(([c,v,p])=>`<div class="row" data-act="cat" data-id="${esc(c)}"><span>${esc(c)}</span><div class="bar"><span class="${p&&v>p?'a':''}" style="width:${v/mx*100}%"></span>${p?`<em style="left:${p/mx*100}%"></em>`:''}</div><span class="num">${fm(v)}${p?` <span class="mut">/ ${fm(p)}</span>`:''}</span></div>`).join('')}</div>
- <div class="pan"><h3>Months since June <span class="mut">10th to 9th, spending excl. investing</span></h3><div class="fig" id="mfig"></div><p class="note">Plan amounts are a first proposal; change them in the <a href="${D.budgetUrl}" target="_blank" rel="noopener">budget sheet</a>.</p></div></div>`}
-function txTable(list){return `<div class="scroll"><table><thead><tr><th>Date</th><th>Description</th><th class="hide-s">Category</th><th class="num">Amount</th></tr></thead><tbody>${list.map(t=>`<tr data-act="cat" data-id="${esc(t.cat)}"><td>${esc(t.date.slice(5))}</td><td>${esc(t.desc)}</td><td class="hide-s"><span class="tag">${esc(t.cat)}</span></td><td class="num ${cls(t.amt)}">${fm2(t.amt)}</td></tr>`).join('')}</tbody></table></div>`}
-function transactions(){const cats=[...new Set(st.tx.map(t=>t.cat))].sort();const q=st.q.toLowerCase();const list=st.tx.filter(t=>(!st.cat||t.cat===st.cat)&&(!q||t.desc.toLowerCase().includes(q))).slice().reverse();const sum=list.reduce((s,t)=>s+t.amt,0);
- return `<div class="pan"><h3>Revolut transactions <span class="mut">${st.txLive?'live from budget sheet':'snapshot 2026-12-10'}</span></h3><div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><input id="q" placeholder="Search" value="${esc(st.q)}" style="flex:1 1 200px"><select id="cf"><option value="">All categories</option>${cats.map(c=>`<option ${c===st.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></div><p class="mut">${list.length} transactions · net ${fm2(sum)}</p>${txTable(list.slice(0,300))}</div>`}
-function update(){const last=hlRows().slice(-1)[0]||{},I=inv();const v=k=>last[k]??'';
- return `<div class="pan"><h3>Monthly holdings update <span class="mut">adds one row to Holdings &amp; Liabilities</span></h3><form class="up" id="upf">
- <label>Date<input name="date" type="date" value="${new Date(today.getTime()-today.getTimezoneOffset()*6e4).toISOString().slice(0,10)}"></label>
- ${COLS.map(c=>`<label>${esc(c.l)}${c.btc?' (BTC)':' (€)'}<input name="${c.k}" inputmode="decimal" value="${c.k==='t212'?(v('t212')||I.total.toFixed(2)):v(c.k)}"></label>`).join('')}
- <label>BTC price (€, for valuing crypto here)<input id="btc" inputmode="decimal" value="${st.btc??''}"></label>
- <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><button class="btn pri" type="submit">Save to sheet</button><button class="btn" type="button" data-act="copyrow">Copy row</button></div></form>
- <p class="note" id="ups">Trading 212 is prefilled with the estimate (${fm2(I.total)}). Keep it, or type the figure from the Trading 212 app. Within 3% counts as a match.</p></div>
- <div class="pan"><h3>Monthly routine</h3><div class="row" data-act="go:investments"><span>1. Trading 212</span><div></div><span class="mut">total from app, export new CSV to Drive</span></div><div class="row" data-act="go:update"><span>2. Revolut</span><div></div><span class="mut">savings pocket balance</span></div><div class="row" data-act="go:update"><span>3. Bank</span><div></div><span class="mut">term deposit, cash, loan balance</span></div><div class="row" data-act="go:budget"><span>4. Budget</span><div></div><span class="mut">check last month plan vs actual</span></div></div>`}
-function render(){tabs();header();const m=$('#main');m.innerHTML={overview,investments,budget,transactions,update}[st.tab]?.()||overview();
- if(st.tab==='overview'){line($('#nwfig'),hlRows().map(r=>[r.date,worth(r,true).net]),fm);line($('#lqfig'),histRows().map(r=>[r.date,liq(r)]),fm)}
- if(st.tab==='investments')bars($('#depfig'),depData());
- if(st.tab==='budget')bars($('#mfig'),months.filter(x=>x>='2026-06').map(x=>{const a=monthAgg(x);return [x.slice(2),-Object.entries(a).filter(([c])=>!['Income','Invest & save'].includes(D.group[c])).reduce((s,[,v])=>s+v,0)]}),true);
+ <div class="pan"><h3>Spending per month <span class="mut">10th to 9th, line: plan</span></h3><div class="fig" id="mfig"></div><p class="note">Plan amounts are a first proposal; change them in the <a href="${D.budgetUrl}" target="_blank" rel="noopener">budget sheet</a>.</p></div></div>`}
+// ---------- transactions ----------
+function txTable(list){return `<div class="scroll"><table><thead><tr><th>Date</th><th>Description</th><th class="hide-s">Category</th><th class="num">Amount</th></tr></thead><tbody>${list.map(t=>`<tr data-act="cat" data-id="${esc(t.cat)}"><td>${esc(t.date.slice(2))}</td><td>${esc(t.desc)}${t.pend?' <span class="tag b">on this device</span>':''}</td><td class="hide-s"><span class="tag">${esc(t.cat)}</span></td><td class="num ${cls(t.amt)}">${fm2(t.amt)}</td></tr>`).join('')}</tbody></table></div>`}
+function transactions(){const all=txAll();const cats=[...new Set(all.map(t=>t.cat))].sort();const q=st.q.toLowerCase();const list=all.filter(t=>(!st.cat||t.cat===st.cat)&&(!q||t.desc.toLowerCase().includes(q))).slice().reverse();const sum=list.reduce((s,t)=>s+t.amt,0);
+ return `${st.pend.length?`<div class="pan"><h3>Saved on this device only (${st.pend.length}) <span class="r"><button class="btn sm" data-act="copytx">Copy rows</button><button class="btn sm" data-act="cleartx">Clear</button></span></h3><p class="mut">These count in the app on this device. To keep them for good, add them in the Claude version of the app (it writes to the sheet), or paste the copied rows under the last row of the Transactions tab.</p></div>`:''}
+ <div class="pan"><h3>Transactions <span class="r"><span class="mut">${st.txLive?'live from budget sheet':'as of '+new Date(D.builtAt).toLocaleDateString('en-GB')}</span><button class="btn pri sm" data-act="addtx">+ Add</button></span></h3><div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><input id="q" placeholder="Search" value="${esc(st.q)}" style="flex:1 1 200px"><select id="cf"><option value="">All categories</option>${cats.map(c=>`<option ${c===st.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></div><p class="mut">${list.length} transactions · net ${fm2(sum)}</p>${txTable(list.slice(0,300))}</div>`}
+function addTxForm(){const cats=Object.keys(D.group);return `<form class="up" id="txf"><label>Date<input name="date" type="date" value="${TODAY}" required></label><label>Description<input name="desc" required placeholder="e.g. Maxima"></label><label>Amount (€)<input name="amt" inputmode="decimal" required placeholder="12.50"></label>
+ <label>Direction<span class="seg" id="dir"><button type="button" aria-pressed="true" data-v="-1">Money out</button><button type="button" aria-pressed="false" data-v="1">Money in</button></span></label>
+ <label>Category<select name="cat">${cats.map(c=>`<option ${c==='Groceries'?'selected':''}>${esc(c)}</option>`).join('')}</select></label><div style="display:flex;align-items:end"><button class="btn pri">Add</button></div></form><p class="note" id="txs">${st.mcp?'Saved straight to the Transactions tab of your budget sheet.':'Saved on this device; copy it to the sheet later from the Transactions tab.'}</p>`}
+// ---------- monthly ----------
+function monthly(){const L=ckItems(),k=ckKey(),s=st.chk[k]||{};const [d,t]=ckDone();const n=now();const I=inv();
+ const auto=[['BTC price','Google Finance, every 15 minutes',st.btc?fm(st.btc):'–'],['Share prices and FX','Google Finance, every 15 minutes',st.liveAt?'live':'as of build'],['Trading 212','your CSV exports + live prices',fm(I.total)],['Revolut savings',`last statement + transfers + ${F.sav?.rate}% daily interest`,fm2(n.sav)],['Revolut current','last statement + transactions since',fm2(n.cur)],['Term deposit',`${F.td?.rate}% accrued daily`,fm2(n.td)],['House loan','amortisation schedule from your loan terms',fm(n.loan)],['Car','purchase value',fm(n.car)]];
+ return `<div class="two"><div class="pan"><h3>On the 10th <span class="mut">${today.getDate()>=10?'for '+P(k+'-10').toLocaleString('en',{month:'long'}):'next: '+dname(next10())}</span></h3><div class="prog" style="margin-bottom:12px"><span style="width:${d/t*100}%"></span></div>
+ <div class="ck">${L.map(([id,title,bul,link,act])=>`<label class="${s[id]?'done':''}"><input type="checkbox" data-ck="${id}" ${s[id]?'checked':''}><span><b>${esc(title)}</b><ul>${bul.map(b=>`<li>${b}</li>`).join('')}</ul>${link?`<a href="${link}" target="_blank" rel="noopener" class="mut">Open in Google Drive</a>`:''}${act==='budget'?'<button type="button" class="btn sm" data-act="go:budget" style="margin-top:6px">Open budget</button>':''}${act==='snap'?'<button type="button" class="btn sm" data-act="snap" style="margin-top:6px">Open snapshot</button>':''}</span></label>`).join('')}</div>
+ <p class="note">Ticks are kept on this device and reset each month. A calendar reminder also fires on the 10th at 19:00.</p></div>
+ <div class="pan"><h3>Updated automatically <span class="tag g">no action needed</span></h3><div class="scroll">${tbl(['What','How','Now'],auto.map(a=>[`<b>${a[0]}</b>`,`<span class="mut">${a[1]}</span>`,`<span class="num">${a[2]}</span>`]))}</div><p class="note">The only things that need you are the new Trading 212 and Revolut files, because neither offers a feed I can read.</p></div></div>`}
+function snapRow(){const n=now();return [TODAY,+n.td.toFixed(2),+n.sav.toFixed(2),n.btcq+' BTC',+n.t212.toFixed(2),n.house,n.car,+n.loan.toFixed(0),n.oliab,+n.cur.toFixed(2)]}
+// ---------- render ----------
+function render(){tabs();header();const m=$('#main');m.innerHTML=({overview,networth,investments,budget,transactions,monthly}[st.tab]||overview)();after()}
+function after(){const rows=()=>nwRows();
+ if(st.tab==='overview'){const r=cut(rows(),st.rng.si);let c=0;const base=r[0];const dep0=D.t212.flows.filter(f=>f.d<=base.date).reduce((s,f)=>s+toEur(f.v,f.c),0);r.forEach(x=>{x.depl=Math.max(0,D.t212.flows.filter(f=>f.d<=x.date).reduce((s,f)=>s+toEur(f.v,f.c),0))});chart($('#sifig'),{rows:r,series:SER.slice(0,5),lines:st.hide.si.has('t212')?[]:[['depl','Put into Trading 212','var(--ink)',1]],hide:st.hide.si,label:'Savings and investments over time'})}
+ if(st.tab==='networth'){const p=st.proj,pr=projRows(p.yrs,p.r),lo=projRows(p.yrs,Math.max(0,p.r-3)),hi=projRows(p.yrs,p.r+3);pr.forEach((x,i)=>{x.lo=lo[i].net;x.hi=hi[i].net;x.nline=x.net});const h=cut(rows(),st.rng.nw);h.forEach(x=>x.nline=x.net);const last=h[h.length-1];last.lo=last.hi=last.net;const all=st.showProj?h.concat(pr):h;
+  chart($('#nwfig'),{rows:all,series:SER,lines:[['loan','House loan','var(--c8)',1],['nline','Net worth','var(--acc)']],band:st.showProj?['lo','hi']:null,mark:st.showProj?h.length-1:null,hide:st.hide.nw,label:'Net worth over time'});
+  const f=$('#pjf');f.oninput=e=>{const t=e.target;const v=t.name==='yrs'?+t.value:num(t.value);if(t.name==='inv'||t.name==='sav')p[t.name]=v;else p[t.name]=v;LS.set('proj',p);clearTimeout(f._t);f._t=setTimeout(()=>{const y=scrollY;render();scrollTo(0,y)},120);
+   const lab={r:'#pjr',inv:'#pji',sav:'#pjs',hg:'#pjh'}[t.name];if(lab)$(lab).textContent=t.name==='inv'||t.name==='sav'?fm(v):v+'%'}}
+ if(st.tab==='investments'){bars($('#depfig'),depData());const y={};D.t212.trades.forEach(t=>{const k=t.d.slice(0,4);y[k]=(y[k]||0)+1});bars($('#tyfig'),Object.entries(y).map(([k,v])=>[k,v]),{c:'var(--c5)',f:v=>String(Math.round(v))})}
+ if(st.tab==='budget'){const cats=D.budgetCats;const planSp=-cats.filter(c=>!['Income','Invest & save'].includes(D.group[c])).reduce((s,c)=>s+(D.plan[c]||0),0);bars($('#mfig'),months().filter(x=>x>='2026-06').map(x=>{const a=monthAgg(x);return [P(x+'-10').toLocaleString('en',{month:'short'}),-Object.entries(a).filter(([c])=>!['Income','Invest & save'].includes(D.group[c])).reduce((s,[,v])=>s+v,0),planSp]}))}
  if(st.tab==='transactions'){$('#q').oninput=e=>{st.q=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)};$('#cf').onchange=e=>{st.cat=e.target.value||null;render()}}
- if(st.tab==='update'){$('#upf').onsubmit=save;$('#btc').onchange=e=>{st.btc=num(e.target.value)||null;LS.set('btc',st.btc);header()}}}
+ if(st.tab==='monthly')document.querySelectorAll('[data-ck]').forEach(c=>c.onchange=()=>{const k=ckKey();st.chk[k]={...(st.chk[k]||{}),[c.dataset.ck]:c.checked};LS.set('chk',st.chk);render()})}
 // ---------- drawer ----------
 function open(t,h){$('#drT').textContent=t;$('#drB').innerHTML=h;$('#dr').classList.add('on');$('#drX').focus()}
-$('#drX').onclick=()=>$('#dr').classList.remove('on');$('#dr').onclick=e=>{if(e.target.id==='dr')$('#dr').classList.remove('on')};document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#dr').classList.remove('on')});
+const close=()=>$('#dr').classList.remove('on');
+$('#drX').onclick=close;$('#dr').onclick=e=>{if(e.target.id==='dr')close()};document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3500)}
 const tbl=(h,r)=>`<div class="scroll"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+function histOf(k){const rs=nwRows().slice().reverse();open(SL[k]||k,`<div class="fig sm" id="hfig"></div>`+tbl(['Date','Value'],rs.filter(r=>r[k]).map(r=>[dname(r.date)+(r.live?' <span class="tag g">now</span>':r.est?' <span class="tag w">est.</span>':''),`<span class="num">${fm2(r[k])}${k==='crypto'&&r.btcq?' <span class="mut">'+r.btcq+' BTC</span>':''}</span>`])));chart($('#hfig'),{rows:nwRows().filter(r=>r[k]),series:[[k,SL[k],SC[k]]],label:SL[k]})}
 const ACT={
- 'go':id=>{st.tab=id;location.hash=id;render();scrollTo(0,0)},
+ go:id=>{close();st.tab=id;location.hash=id;render();scrollTo(0,0)},
  month:id=>{st.month=id;render()},
- early:()=>open('Before June 2026',tbl(['Month','Category','Net'],months.filter(m=>m<'2026-06').flatMap(m=>Object.entries(monthAgg(m)).map(([c,v])=>[m,esc(c),`<span class="num">${fm2(v)}</span>`])))+'<p class="note">Months before the budget started; shown for reference only.</p>'),
- cat:id=>{const l=st.tx.filter(t=>t.cat===id&&(st.tab!=='budget'||bm(t.date)===st.month));open(id+(st.tab==='budget'?' · '+st.month:''),`<p class="mut">${D.group[id]||''} · ${l.length} transactions · ${fm2(l.reduce((s,t)=>s+t.amt,0))}</p>`+txTable(l.slice().reverse())+`<button class="btn sm" style="margin-top:12px" data-act="allcat" data-id="${esc(id)}">All months</button>`)},
- allcat:id=>{st.cat=id;st.tab='transactions';$('#dr').classList.remove('on');render()},
- 'month-tx':()=>{const l=st.tx.filter(t=>bm(t.date)===st.month&&cntd(t.cat));open('All of '+st.month,txTable(l.slice().reverse()))},
- asset:k=>{if(['td','sav','t212','crypto'].includes(k)){const rs=histRows();open(COLS.find(c=>c.k===k)?.l||k,tbl(['Date','Value'],rs.slice().reverse().map(r=>[esc(r.date)+(r.est?' <span class="tag w">est.</span>':''),`<span class="num">${fm2(r[k]||0)}${k==='crypto'&&r.btc?' <span class="mut">'+r.btc+' BTC</span>':''}</span>`]))+'<p class="note">Rows marked est. are rebuilt from your statements; the rest are monthly Holdings updates.</p>');return}const rs=hlRows();const id=COLS.find(c=>c.k===k)?.l||k;open(id,tbl(['Date','Value'],rs.map(r=>[esc(r.date),`<span class="num">${k==='crypto'?r.crypto+' BTC':fm2(k==='t212'&&!r.t212?inv().total:r[k]||0)}</span>`]))+'<p class="note">One row per monthly update in Holdings &amp; Liabilities.</p>')},
- lqhist:()=>{const rs=histRows().slice().reverse();open('Savings & investments',tbl(['Date','Trading 212','Revolut savings','Revolut current','Term deposit','Crypto','Total'],rs.map(r=>[esc(r.date)+(r.est?' <span class="tag w">est.</span>':''),fm(r.t212),fm(r.sav),fm(r.cur),fm(r.td),fm(r.crypto||0),'<b>'+fm(liq(r))+'</b>']))+'<p class="note">Trading 212 before Dec 2026 is cash plus cost of holdings, with yearly average FX (estimate). Revolut figures exist from Jan 2026. Crypto is your BTC buys valued at the BTC price on each date. House and loan are left out because no history was found.</p>')},
- nwhist:()=>{const rs=hlRows();open('Net worth by update',tbl(['Date','Assets','Liabilities','Net'],rs.map(r=>{const w=worth(r,true);return [esc(r.date),fm(w.A),fm(w.L),'<b>'+fm(w.net)+'</b>']})))},
- pos:id=>{const p=inv().ps.find(x=>x.t===id);const tr=D.t212.trades.filter(t=>t.t===id).reverse(),dv=D.t212.divs.filter(d=>d.t===id).reverse();
-  open(id+' · '+p.name,`<div class="grid">${kpi('Value',fm(p.val),p.sh+' shares')}${kpi('Cost',fm(p.cost),'avg '+(p.cost/p.sh).toFixed(2)+' €')}${kpi('P/L',sg(p.pl),pc(p.pl/(p.cost||1)),'',cls(p.pl))}${kpi('Dividends',fm(p.div),dv.length+' payments')}</div>
-  <div class="pan"><h3>Price</h3><form id="pf" style="display:flex;gap:8px;flex-wrap:wrap"><input id="pp" inputmode="decimal" value="${p.pr}" style="flex:1"><span class="mut" style="align-self:center">${esc(p.cur)} · ${esc(p.pd)}</span><button class="btn pri sm">Save</button></form><p class="note">ISIN ${esc(p.isin)}. ${p.live?'A live price is used; a saved price only applies when the live one is missing.':'Saved on this device only.'}</p></div>
+ rng:v=>{const [id,k]=v.split('|');st.rng[id]=k;render()},
+ tog:v=>{const [id,k]=v.split('|');const h=st.hide[id];h.has(k)?h.delete(k):h.add(k);render()},
+ projt:()=>{st.showProj=!st.showProj;render()},
+ proj:()=>{document.getElementById('pjf')?.scrollIntoView({behavior:'smooth'})},
+ early:()=>open('Before June 2026',tbl(['Month','Category','Net'],months().filter(m=>m<'2026-06').flatMap(m=>Object.entries(monthAgg(m)).map(([c,v])=>[m,esc(c),`<span class="num">${fm2(v)}</span>`])))+'<p class="note">Months before the budget started; shown for reference only.</p>'),
+ cat:id=>{const l=txAll().filter(t=>t.cat===id&&(st.tab!=='budget'||bm(t.date)===st.month));open(id+(st.tab==='budget'?' · '+st.month:''),`<p class="mut">${D.group[id]||''} · ${l.length} transactions · ${fm2(l.reduce((s,t)=>s+t.amt,0))}</p>`+txTable(l.slice().reverse())+`<button class="btn sm" style="margin-top:12px" data-act="allcat" data-id="${esc(id)}">All months</button>`)},
+ allcat:id=>{st.cat=id;st.tab='transactions';close();render()},
+ 'month-tx':()=>{const l=txAll().filter(t=>bm(t.date)===st.month&&cntd(t.cat));open('All of '+st.month,txTable(l.slice().reverse()))},
+ asset:k=>{if(k==='td')return ACT.td();if(k==='sav')return ACT.sav();if(k==='t212')return ACT.go('investments');histOf(k)},
+ loan:()=>{if(!LN)return;const s=loanSched(400);const y={};s.forEach(x=>{const k=x.d.slice(0,4);y[k]=y[k]||{int:0,prin:0,bal:0};y[k].int+=x.int;y[k].prin+=x.prin;y[k].bal=x.bal});const tint=s.reduce((a,x)=>a+x.int,0);
+  const ex=extra(100);open('House loan',loanBox()+`<div class="stats"><div><small>Total loan</small><b>${fm(LN.amount)}</b></div><div><small>Euribor + margin</small><b>${LN.euribor}% + ${LN.margin}%</b></div><div><small>Interest still to pay</small><b>${fk(tint)}</b></div><div><small>Ends</small><b>${mname(LN.end)}</b></div></div>
+  <div class="pan"><h3>Extra €100 a month</h3><p>Paying ${fm(100)} more each month would cut about <b>${fk(ex.saved)}</b> of interest and finish about <b>${ex.months} months</b> earlier (same rate assumed).</p></div><div class="fig sm" id="lfig" style="margin-top:12px"></div><h3 style="margin:14px 0 8px">By year</h3>`+tbl(['Year','Interest','Principal','Balance at end'],Object.entries(y).map(([k,v])=>[k,fm(v.int),fm(v.prin),fm(v.bal)]))+`<p class="note">From your comment in Holdings: ${fm(LN.amount)}, ${dname(LN.start)} to ${dname(LN.end)}, ${LN.rate}% (${LN.euribor}% Euribor + ${LN.margin}%), rate recalculated every quarter from ${dname(LN.reset)}. Payment ${fm2(LN.payment)} from the family budget. Balances before ${dname(LN.anchor.date)} are back-calculated.</p>`);
+  const pts=[];const b=loanBack();b.forEach((v,i)=>pts.push({date:addM(LN.anchor.date,-i),loan:v}));s.forEach(x=>pts.push({date:x.d,loan:x.bal}));pts.sort((a,c)=>a.date<c.date?-1:1);chart($('#lfig'),{rows:pts,series:[['loan','Loan balance','var(--c8)']],label:'Loan balance'})},
+ td:()=>open('Term deposit',tdBox()+`<p class="note">${esc(F.td?.note||'')}. In net worth the earned interest is counted day by day.</p>`),
+ sav:()=>{const s=savNow();const tr=txAll().filter(t=>t.cat==='Savings').slice().reverse();open('Revolut savings',savBox()+`<div class="fig sm" id="hfig" style="margin-top:12px"></div><h3 style="margin:14px 0 8px">Transfers</h3>`+txTable(tr.slice(0,60)));chart($('#hfig'),{rows:nwRows().filter(r=>r.date>='2026-01'),series:[['sav','Revolut savings','var(--c2)']]})},
+ house:()=>{const n=now();open('House',`<div class="stats" style="margin-top:0"><div><small>Value (Untu.lt)</small><b>${fm(n.house)}</b></div><div><small>Loan</small><b>${fm(n.loan)}</b></div><div><small>Your equity</small><b>${fm(n.house-n.loan)}</b></div><div><small>Loan to value</small><b>${pc(n.loan/n.house,0)}</b></div></div><p class="note">History holds the house at today’s value back to the loan start (${dname(F.house?.since||'')}), because the purchase price is not in your files. Tell me the price and I’ll make the history accurate.</p>`)},
+ nwhist:()=>{const rs=nwRows().slice().reverse();open('Net worth by month',tbl(['Date','Assets','Loan','Net'],rs.map(r=>[dname(r.date)+(r.live?' <span class="tag g">now</span>':r.est?' <span class="tag w">est.</span>':''),fk(r.assets),fk(r.loan||0),'<b>'+fm(r.net)+'</b>'])))},
+ lqhist:()=>{const rs=nwRows().slice().reverse();open('Savings & investments',tbl(['Date','T212','Savings','Current','Deposit','Crypto','Total'],rs.map(r=>[dname(r.date)+(r.live?' <span class="tag g">now</span>':r.est?' <span class="tag w">est.</span>':''),fk(r.t212||0),fk(r.sav||0),fk(r.cur||0),fk(r.td||0),fk(r.crypto||0),'<b>'+fm(r.liquid)+'</b>']))+'<p class="note">Trading 212 before today is cash plus cost of holdings, with yearly average FX. Revolut figures exist from Jan 2026. Crypto: your BTC buys at the BTC price on each date.</p>')},
+ pos:id=>{const p=inv().ps.find(x=>x.t===id);if(!p)return;const I=inv();const tr=D.t212.trades.filter(t=>t.t===id).reverse(),dv=D.t212.divs.filter(d=>d.t===id).reverse();
+  open(id+' · '+p.name,`<div class="grid">${kpi('Value',fm(p.val),+p.sh.toFixed(4)+' shares · '+pc(p.val/I.total)+' of portfolio')}${kpi('Cost',fm(p.cost),'avg '+(p.cost/p.sh).toFixed(2)+' € a share')}${kpi('P/L',sg(p.pl),spc(p.ret),'',cls(p.pl))}${kpi('Per year',p.cagr!=null?spc(p.cagr):'–','since '+mname(p.first),'',cls(p.cagr))}${kpi('Dividends',fm(p.div),dv.length+' payments')}${kpi('Type',esc(p.type),esc(p.region)+(p.type==='Stock'?' · '+esc(p.sector):''))}</div>
+  <div class="pan"><h3>Price ${p.live?'<span class="tag g">live</span>':''}</h3><form id="pf" style="display:flex;gap:8px;flex-wrap:wrap"><input id="pp" inputmode="decimal" value="${p.pr}" style="flex:1"><span class="mut" style="align-self:center">${esc(p.cur)} · ${esc(p.pd)}</span><button class="btn pri sm">Save</button></form><p class="note">ISIN ${esc(p.isin)}. ${p.live?'Live price in use; a saved price only applies if the live one is missing.':'Saved on this device only.'}</p></div>
   <h3 style="margin:14px 0 8px">Trades</h3>${tbl(['Date','Side','Shares','Price','Total'],tr.map(t=>[esc(t.d),esc(t.a),+t.n.toFixed(4),t.p.toFixed(2)+' '+esc(t.pc),t.tot.toFixed(2)+' '+esc(t.c)]))}
   ${dv.length?`<h3 style="margin:14px 0 8px">Dividends</h3>${tbl(['Date','Amount'],dv.map(d=>[esc(d.d),d.v.toFixed(2)+' '+esc(d.c)]))}`:''}`);
-  $('#pf').onsubmit=e=>{e.preventDefault();st.prices[id]={p:num($('#pp').value),d:ym(today)+'-'+String(today.getDate()).padStart(2,'0')};LS.set('prices',st.prices);$('#dr').classList.remove('on');render()}},
- cash:()=>open('Cash in Trading 212',tbl(['Currency','Amount','In €'],Object.entries(D.t212.cash).map(([c,v])=>[esc(c),v.toFixed(2),fm2(toEur(v,c))]))+'<p class="note">Rebuilt from every deposit, trade, dividend, interest payment and conversion in the extracts.</p>'),
- closed:()=>{const c=D.t212.positions.filter(p=>p.sh<=0).map(p=>({...p,r:Object.entries(p.realized).reduce((s,[k,v])=>s+toEur(v,k),0)})).sort((a,b)=>b.r-a.r);open('Closed positions ('+c.length+')',tbl(['Ticker','Name','Trades','Realised'],c.map(p=>[`<b>${esc(p.t)}</b>`,esc(p.name),p.buys+p.sells,`<span class="${cls(p.r)}">${sg(p.r)}</span>`])))},
+  $('#pf').onsubmit=e=>{e.preventDefault();st.prices[id]={p:num($('#pp').value),d:TODAY};LS.set('prices',st.prices);close();render()}},
+ cash:()=>{const I=inv();open('Cash in Trading 212',tbl(['Currency','Amount','In €'],Object.entries(D.t212.cash).map(([c,v])=>[esc(c),v.toFixed(2),fm2(toEur(v,c))]))+`<p class="note">${pc(I.cash/I.total,0)} of the account. Interest last 12 months: ${fm2(I.int12)}. Rebuilt from every deposit, trade, dividend, interest payment and conversion in the extracts.</p>`)},
+ gain:()=>{const I=inv();open('Gain explained',tbl(['Item','€'],[['Value now',fm2(I.total)],['Money put in (deposits − withdrawals)',fm2(I.dep)],['<b>Total gain</b>','<b>'+sg(I.gain)+'</b>'],['Unrealised on open positions',sg(I.val-I.cost)],['Realised on sales',sg(I.real)],['Dividends (net)',sg(I.div+I.adj)],['Interest on cash',sg(I.int)],['Fees and taxes',sg(-I.fees)],['FX moves and other',sg(I.gain-(I.val-I.cost)-I.real-I.div-I.adj-I.int+I.fees)],['Money-weighted return a year',I.irr!=null?pc(I.irr):'–']])+'<p class="note">USD deposits and costs are converted at today’s rate, so part of the FX effect lands in “other”.</p>')},
+ costs:()=>{const I=inv();open('Fees and taxes',tbl(['Kind','€'],Object.entries(I.costs).map(([k,v])=>[esc(k),fm2(v)]))+'<p class="note">From the fee and tax columns of your Trading 212 extracts.</p>')},
+ alloc:()=>{const I=inv();open('Allocation',tbl(['Holding','Type','Region','US share','Weight'],I.ps.map(p=>[`<b>${esc(p.t)}</b>`,esc(p.type),esc(p.region),pc(p.us,0),pc(p.val/I.total)]))+'<p class="note">US share for world funds is an approximation of the index weights (about 60%).</p>')},
+ winlose:()=>ACT.go('investments'),
+ closed:()=>{const c=D.t212.positions.filter(p=>p.sh<=0).map(p=>({...p,r:sumC(p.realized)})).sort((a,b)=>b.r-a.r);open('Closed positions ('+c.length+')',tbl(['Ticker','Name','Trades','Realised'],c.map(p=>[`<b>${esc(p.t)}</b>`,esc(p.name),p.buys+p.sells,`<span class="${cls(p.r)}">${sg(p.r)}</span>`])))},
  trades:()=>open('All trades ('+D.t212.trades.length+')',tbl(['Date','Side','Ticker','Total'],D.t212.trades.slice().reverse().map(t=>[esc(t.d),esc(t.a),`<b>${esc(t.t)}</b>`,t.tot.toFixed(2)+' '+esc(t.c)]))),
  divs:()=>{const y={};D.t212.divs.forEach(d=>{const k=d.d.slice(0,4);y[k]=(y[k]||0)+toEur(d.v,d.c)});open('Dividends',`<div class="grid">${Object.entries(y).map(([k,v])=>kpi(k,fm2(v))).join('')}</div>`+tbl(['Date','Ticker','Amount'],D.t212.divs.slice().reverse().map(d=>[esc(d.d),esc(d.t),d.v.toFixed(2)+' '+esc(d.c)])))},
- interest:()=>{const y={};D.t212.interest.forEach(d=>{const k=d.m.slice(0,4);y[k]=(y[k]||0)+toEur(d.v,d.c)});open('Interest on cash',`<div class="grid">${Object.entries(y).map(([k,v])=>kpi(k,fm2(v))).join('')}</div>`+tbl(['Month','Currency','Amount'],D.t212.interest.slice().reverse().map(d=>[esc(d.m),esc(d.c),d.v.toFixed(2)])))},
  deposits:()=>{const y={};D.t212.flows.forEach(d=>{const k=d.d.slice(0,4);y[k]=(y[k]||0)+toEur(d.v,d.c)});open('Deposits and withdrawals',`<div class="grid">${Object.entries(y).map(([k,v])=>kpi(k,fm(v))).join('')}</div>`+tbl(['Date','Amount'],D.t212.flows.slice().reverse().map(d=>[esc(d.d),`<span class="${cls(d.v)}">${d.v.toFixed(2)} ${esc(d.c)}</span>`+(d.note?' <span class="tag">promo</span>':'')])))},
- recon:()=>{const I=inv(),hl=hlRows().slice(-1)[0]||{};open('Trading 212 check',tbl(['Item','€'],[['Positions at current prices',fm2(I.val)],['Cash (EUR+USD+GBP)',fm2(I.cash)],['<b>Estimated total</b>','<b>'+fm2(I.total)+'</b>'],['Holdings sheet ('+esc(hl.date||'')+')',hl.t212?fm2(hl.t212):'empty'],['Difference',hl.t212?sg(hl.t212-I.total)+' ('+pc((hl.t212-I.total)/I.total)+')':'n/a'],['Tolerance','±3% counts as a match'],['Cost of open positions',fm2(I.cost)],['Net deposited since 2020',fm2(I.dep)],['Gain vs deposits',sg(I.total-I.dep)]].map(r=>r))+'<p class="note">USD and GBP converted at the FX rates you set. Old prices make the estimate drift; update them per holding.</p>')},
- fx:()=>{open('FX rates',`<form id="fxf" class="up"><label>€ per 1 USD<input id="fu" inputmode="decimal" value="${st.fx.USD}"></label><label>€ per 1 GBP<input id="fg" inputmode="decimal" value="${st.fx.GBP}"></label><button class="btn pri">Save</button></form><p class="note">${st.liveAt?'Live rates from Google Finance are in use and replace these.':'Used when live rates are not available.'} Cost basis in USD is converted at today\'s rate.</p>`);$('#fxf').onsubmit=e=>{e.preventDefault();st.fx={USD:num($('#fu').value)||.86,GBP:num($('#fg').value)||1.15};LS.set('fx',st.fx);$('#dr').classList.remove('on');render()}},
- copyrow:()=>{const r=formRow();navigator.clipboard?.writeText(r.join('\t')).then(()=>$('#ups').textContent='Row copied. Paste it under the last row in the sheet.',()=>$('#ups').textContent='Copy was blocked: '+r.join(' | '))}
+ recon:()=>{const I=inv(),hl=hlRows().slice(-1)[0]||{};open('Trading 212 check',tbl(['Item','€'],[['Positions at current prices',fm2(I.val)],['Cash (EUR+USD+GBP)',fm2(I.cash)],['<b>Estimated total</b>','<b>'+fm2(I.total)+'</b>'],['Holdings sheet ('+esc(hl.date||'')+')',hl.t212?fm2(hl.t212):'empty'],['Difference',hl.t212?sg(hl.t212-I.total)+' ('+pc((hl.t212-I.total)/I.total)+')':'n/a'],['Tolerance','±3% counts as a match']]))},
+ fx:()=>{open('FX rates',`<form id="fxf" class="up"><label>€ per 1 USD<input id="fu" inputmode="decimal" value="${st.fx.USD}"></label><label>€ per 1 GBP<input id="fg" inputmode="decimal" value="${st.fx.GBP}"></label><button class="btn pri">Save</button></form><p class="note">${st.liveAt?'Live rates from Google Finance are in use.':'Used when live rates are not available.'}</p>`);$('#fxf').onsubmit=e=>{e.preventDefault();st.fx={USD:num($('#fu').value)||.92,GBP:num($('#fg').value)||1.18};LS.set('fx',st.fx);close();render()}},
+ addtx:()=>{open('Add transaction',addTxForm());let dir=-1;$('#dir').onclick=e=>{const b=e.target.closest('button');if(!b)return;dir=+b.dataset.v;$('#dir').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};$('#txf').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);addTx({date:f.get('date'),desc:String(f.get('desc')).trim(),amt:Math.abs(num(f.get('amt')))*dir,cat:f.get('cat'),type:'Manual'})}},
+ copytx:()=>{const t=st.pend.map(p=>[p.date,'Manual',p.cat,p.amt,p.desc].join('\t')).join('\n');navigator.clipboard?.writeText(t).then(()=>toast('Rows copied. Paste them under the last row of the Transactions tab.'),()=>open('Rows',`<pre>${esc(t)}</pre>`))},
+ cleartx:()=>{st.pend=[];LS.set('pend',[]);render()},
+ snap:()=>{const r=snapRow();open('This month’s snapshot',tbl(['Field','Value'],COLS.map((c,i)=>[esc(c.l),`<span class="num">${esc(r[i+1])}</span>`]).concat([['Date',r[0]]]))+`<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn pri" data-act="savesnap">Save to Holdings &amp; Liabilities</button><button class="btn" data-act="copysnap">Copy row</button></div><p class="note" id="sns">Adds one row to your Holdings &amp; Liabilities sheet with today’s automatic values.</p>`)},
+ copysnap:()=>{navigator.clipboard?.writeText(snapRow().join('\t')).then(()=>toast('Row copied. Paste it under the last row of Holdings & Liabilities.'))},
+ savesnap:async()=>{const s=$('#sns');if(!mcp){s.innerHTML='Saving works in the <a href="'+D.claudeUrl+'" target="_blank" rel="noopener">Claude version</a>. Use Copy row here.';return}s.textContent='Saving…';try{await mcp.callTool('Google Sheets','append_values',{spreadsheetId:D.hlId,range:'Sheet1!A1',values:[snapRow()]});s.textContent='Saved.';const k=ckKey();st.chk[k]={...(st.chk[k]||{}),snap:true};LS.set('chk',st.chk);try{await mcp.invalidate('Google Sheets','get_values')}catch(_){}}catch(err){s.textContent=errText(err)}}
 };
+function extra(x){const r=LN.rate/1200;let B=LN.anchor.bal,pay=0;const base=loanSched(400);const n0=base.length,i0=base.reduce((a,s)=>a+s.int,0);B=now().loan;pay=(base[3]||base[0]).pay+x;let n=0,ti=0;while(B>0&&n<600){const int=B*r;ti+=int;B-=pay-int;n++}const passed=mdiff(LN.anchor.date,TODAY);return {saved:Math.max(0,i0-ti-base.slice(0,passed).reduce((a,s)=>a+s.int,0)),months:Math.max(0,n0-passed-n)}}
+const errText=err=>err?.code==='needs_reauth'?'Reconnect Google Sheets in claude.ai Settings, Connectors, then try again.':err?.code==='server_not_connected'?'Add the Google Sheets connector in claude.ai Settings, Connectors.':'Not saved ('+(err?.code||err?.message||'error')+'). Check the sheet before trying again.';
+async function addTx(t){if(!t.desc||!t.amt){toast('Fill in description and amount.');return}const s=$('#txs');
+ if(mcp){s.textContent='Saving to the sheet…';try{await mcp.callTool('Google Sheets','append_values',{spreadsheetId:D.budgetId,range:'Transactions!A1',values:[[t.date,'Manual',t.cat,t.amt,t.desc]]});st.tx=st.tx.concat([t]);close();toast('Added to your budget sheet.');render();try{await mcp.invalidate('Google Sheets','get_values')}catch(_){}}catch(err){s.textContent=errText(err)}return}
+ st.pend=st.pend.concat([t]);LS.set('pend',st.pend);close();toast('Saved on this device.');render()}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){st.tab=t.dataset.t;location.hash=st.tab;render();return}
- const a=e.target.closest('[data-act]');if(!a||!a.dataset.act)return;const [k,v]=a.dataset.act.split(':');(ACT[k]||(()=>{}))(v??a.dataset.id)});
-$('#dueB').onclick=()=>ACT.go('update');
+ const a=e.target.closest('[data-act]');if(!a||!a.dataset.act||e.target.closest('input,select,label.done input'))return;const i=a.dataset.act.indexOf(':');const k=i<0?a.dataset.act:a.dataset.act.slice(0,i);const v=i<0?a.dataset.id:a.dataset.act.slice(i+1);(ACT[k]||(()=>{}))(v)});
+$('#dueB').onclick=()=>ACT.go('monthly');
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)&&h!==st.tab){st.tab=h;render()}});
-function formRow(){const f=new FormData($('#upf'));return [f.get('date'),...COLS.map(c=>{const v=num(f.get(c.k));return c.btc?(v+' BTC'):v})]}
 // ---------- live data ----------
 let mcp=null;
-async function save(e){e.preventDefault();const s=$('#ups'),row=formRow();if(!mcp){s.innerHTML='Saving to the sheet works in the <a href="'+D.claudeUrl+'" target="_blank" rel="noopener">Claude version</a>. Or use Copy row and paste it into the sheet.';return}
- s.textContent='Saving…';try{await mcp.callTool('Google Sheets','append_values',{spreadsheetId:D.hlId,range:'Sheet1!A1',values:[row]});s.textContent='Saved to Holdings & Liabilities.';try{await mcp.invalidate('Google Sheets','get_values')}catch(_){}}
- catch(err){s.textContent=err?.code==='needs_reauth'?'Reconnect Google Sheets in claude.ai Settings, Connectors, then try again.':err?.code==='server_not_connected'?'Add the Google Sheets connector in claude.ai Settings, Connectors.':'Not saved ('+(err?.code||'error')+'). Check the sheet before trying again.'}}
-function applyPrices(v,at){const lv={},fx={...st.fx};v.forEach(r=>{const t=r[0],pr=num(r[2]),c=r[3];if(!t||!pr)return;if(['USD','GBP'].includes(t))fx[t]=pr;else if(t==='BTC')st.btc=pr;else lv[t]={p:pr,c:c||'EUR'}});st.live=lv;st.fx=fx;st.liveAt=at}
+function applyPrices(v,at){const lv={},fx={...st.fx};v.forEach(r=>{const t=r[0],pr=num(r[2]),c=r[3];if(!t||!pr)return;if(['USD','GBP'].includes(t))fx[t]=pr;else if(t==='BTC'){st.btc=pr;LS.set('btc',pr)}else lv[t]={p:pr,c:c||'EUR'}});st.live=lv;st.fx=fx;st.liveAt=at;_inv=null}
 if(D.prices)applyPrices(D.prices,D.builtAt);
 render();
-(async()=>{mcp=await window.claude?.use?.('mcp').catch(()=>null);if(!mcp)return;
- mcp.watchTool('Google Sheets','get_values',{spreadsheetId:D.hlId,range:'Sheet1!A1:J400'},ev=>{if(ev.type!=='data')return;const p=ev.result.payload,v=p?.values||p?.content?.values;if(Array.isArray(v)&&v.length>1){st.hl=v;st.hlLive=true;render()}});
- mcp.watchTool('Google Sheets','get_values',{spreadsheetId:D.budgetId,range:'History!A2:J200'},ev=>{if(ev.type!=='data')return;const p=ev.result.payload,v=p?.values||p?.content?.values;if(Array.isArray(v)&&v.length>5){st.hist=v;render()}});
- mcp.watchTool('Google Sheets','get_values',{spreadsheetId:D.budgetId,range:'Prices!A2:D30'},ev=>{if(ev.type!=='data')return;const p=ev.result.payload,v=p?.values||p?.content?.values;if(!Array.isArray(v))return;applyPrices(v,Date.now());render()},{refetchInterval:900000});
- mcp.watchTool('Google Sheets','get_values',{spreadsheetId:D.budgetId,range:'Transactions!A2:E2000'},ev=>{if(ev.type!=='data')return;const p=ev.result.payload,v=p?.values||p?.content?.values;if(Array.isArray(v)&&v.length>10){st.tx=v.filter(r=>r[0]&&r[2]).map(r=>({date:String(r[0]).slice(0,10),type:r[1],cat:r[2],amt:num(r[3]),desc:r[4]||''})).sort((a,b)=>a.date<b.date?-1:1);st.txLive=true;render()}});
+(async()=>{try{const r=await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=eur');const j=await r.json();if(j?.bitcoin?.eur){st.btc=j.bitcoin.eur;render()}}catch(_){}})();
+(async()=>{mcp=await window.claude?.use?.('mcp').catch(()=>null);if(!mcp)return;st.mcp=true;
+ const vals=ev=>{if(ev.type!=='data')return null;const p=ev.result.payload;return p?.values||p?.content?.values};
+ mcp.watchTool('Google Sheets','get_values',{spreadsheetId:D.hlId,range:'Sheet1!A1:J400'},ev=>{const v=vals(ev);if(Array.isArray(v)&&v.length>1){st.hl=v;render()}});
+ mcp.watchTool('Google Sheets','get_values',{spreadsheetId:D.budgetId,range:'Facts!A2'},ev=>{const v=vals(ev);try{if(v&&v[0]&&v[0][0]){setFacts(JSON.parse(v[0][0]));render()}}catch(_){}});
+ mcp.watchTool('Google Sheets','get_values',{spreadsheetId:D.budgetId,range:'History!A2:J200'},ev=>{const v=vals(ev);if(Array.isArray(v)&&v.length>5){st.hist=v;render()}});
+ mcp.watchTool('Google Sheets','get_values',{spreadsheetId:D.budgetId,range:'Prices!A2:D30'},ev=>{const v=vals(ev);if(!Array.isArray(v))return;applyPrices(v,Date.now());render()},{refetchInterval:900000});
+ mcp.watchTool('Google Sheets','get_values',{spreadsheetId:D.budgetId,range:'Transactions!A2:E3000'},ev=>{const v=vals(ev);if(Array.isArray(v)&&v.length>10){st.tx=v.filter(r=>r[0]&&r[2]).map(r=>({date:String(r[0]).slice(0,10),type:r[1],cat:r[2],amt:num(r[3]),desc:r[4]||''})).sort((a,b)=>a.date<b.date?-1:1);st.txLive=true;render()}});
 })();
 }
 </script></body></html>

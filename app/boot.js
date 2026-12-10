@@ -8,7 +8,7 @@ async function privFromPass(pass){const K=await get('data/keys.json');const base
  return crypto.subtle.importKey('pkcs8',pk8,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt'])}
 async function dec(priv,path){const E=await get(path);const raw=await crypto.subtle.decrypt({name:'RSA-OAEP'},priv,b(E.key));
  const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b(E.iv)},k,b(E.ct));return JSON.parse(new TextDecoder().decode(pt))}
-async function openData(priv){const D=await dec(priv,'data/data.enc.json');if(!(D.hist&&D.hist.length)){try{D.hist=await dec(priv,'data/hist.enc.json')}catch(_){}}return D}
+async function openData(priv){const D=await dec(priv,'data/data.enc.json');try{const X=await dec(priv,'data/hist.enc.json');if(Array.isArray(X)){if(!(D.hist&&D.hist.length))D.hist=X}else for(const k in X){if(D[k]==null||(Array.isArray(D[k])&&!D[k].length))D[k]=X[k]}}catch(_){}return D}
 function start(D){window.D=D;const s=document.createElement('script');s.textContent='const D=window.D;'+document.getElementById('appjs').textContent;document.body.appendChild(s);document.getElementById('lock').remove();document.getElementById('lockBtn').hidden=false}
 document.getElementById('lockBtn').onclick=async()=>{try{await idb('readwrite',s=>s.delete('priv'))}catch(e){}location.reload()};
 const msg=t=>document.getElementById('lmsg').textContent=t;

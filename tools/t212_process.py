@@ -7,7 +7,11 @@ F=lambda x:float(x) if x not in(None,'') else 0.0
 pos={}  # ticker -> dict
 cash=collections.defaultdict(float)
 flows=[]; divs=[]; ints=collections.defaultdict(float); trades=[]
+costs=collections.defaultdict(lambda:collections.defaultdict(float))
 for r in rows:
+    for k,lab in (('Currency conversion fee','FX fees'),('Withholding tax','Dividend tax'),('Stamp duty reserve tax','Stamp duty'),('French transaction tax','French tax'),('Deposit fee','Deposit fees')):
+        if r.get(k) not in (None,''):
+            costs[lab][r.get('Currency ('+k+')') or 'EUR']+=abs(float(r[k]))
     a=r['Action']; t=r['Ticker']; c=r['Currency (Total)']; tot=F(r['Total']); d=r['Time (UTC)'][:10]
     if a=='Currency conversion':
         m=re.match(r'([\d.]+) (\w+) -> ([\d.]+) (\w+)',r['Notes'])
@@ -38,6 +42,7 @@ out=dict(
  cash={k:round(v,2) for k,v in cash.items()},
  positions=[dict(t=p['t'],name=p['name'],isin=p['isin'],sh=round(p['sh'],7),cost={k:round(v,2) for k,v in p['cost'].items()},pc=p['pc'],last=p['last'],lastd=p['lastd'],realized={k:round(v,2) for k,v in p['realized'].items()},div={k:round(v,2) for k,v in p['div'].items()},buys=p['buys'],sells=p['sells']) for p in pos.values()],
  flows=flows, divs=divs, interest=[dict(m=k[0],c=k[1],v=round(v,2)) for k,v in sorted(ints.items())], trades=trades,
+ costs={k:{c:round(v,2) for c,v in d.items()} for k,d in costs.items()},
  first=rows[0]['Time (UTC)'][:10], last=rows[-1]['Time (UTC)'][:10])
 json.dump(out,open(__import__('os').environ.get('T212_JSON','/tmp/t212.json'),'w'))
 op=[p for p in out['positions'] if p['sh']>0]
