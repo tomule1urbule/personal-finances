@@ -1,0 +1,24 @@
+"""Assemble data.json for the app.
+Inputs (kept OUT of the repo, e.g. in /tmp):
+  --t212 DIR         Trading 212 CSV exports
+  --sheets FILE      JSON with values read from the Google Sheets:
+                     {"hl": [[...rows of Holdings & Liabilities Sheet1...]],
+                      "tx": [[date,type,category,amount,description], ...]  (budget sheet, Transactions tab),
+                      "prices": [[ticker,symbol,price,currency], ...]      (budget sheet, Prices tab),
+                      "group": {category: group}, "plan": {category: monthly plan}}
+  --out FILE"""
+import argparse,json,subprocess,sys,os,re,time
+ap=argparse.ArgumentParser();ap.add_argument('--t212');ap.add_argument('--sheets');ap.add_argument('--out');a=ap.parse_args()
+here=os.path.dirname(os.path.abspath(__file__))
+subprocess.run([sys.executable,'-I',os.path.join(here,'t212_process.py'),a.t212],check=True,stdout=subprocess.DEVNULL)
+t212=json.load(open(os.environ.get('T212_JSON','/tmp/t212.json')))
+S=json.load(open(a.sheets))
+def num(s):
+    s=str(s).strip(); neg=s.startswith('(') or s.startswith('-') or '−' in s
+    v=re.sub(r'[^\d.]','',s.replace(',','')); return 0.0 if not v else (-float(v) if neg else float(v))
+tx=[dict(date=str(r[0])[:10],type=r[1] if len(r)>1 else '',cat=r[2],amt=num(r[3]),desc=r[4] if len(r)>4 else '') for r in S['tx'] if len(r)>3 and r[0] and r[2]]
+tx.sort(key=lambda t:t['date'])
+D=dict(t212=t212,tx=tx,group=S['group'],plan=S['plan'],budgetCats=[c for c in S['group'] if S['group'][c]!='Not counted'],
+ hl=S['hl'],prices=S['prices'],builtAt=int(time.time()*1000),hlCols=S['hlCols'],hlId='',budgetId='',budgetUrl=S.get('budgetUrl',''),claudeUrl=S.get('claudeUrl',''))
+json.dump(D,open(a.out,'w'),ensure_ascii=False,separators=(',',':'))
+print('wrote',a.out,len(tx),'transactions')

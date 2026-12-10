@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Personal finances</title>
+<meta name="claude:search" content="A personal finances app with net worth, investment holdings, a monthly budget and a transaction explorer. Tabs switch between overview, investments, budget, transactions and a monthly holdings update form. Clean dashboard with a dark blue header band, white panels and drill-down drawers. Similar to a personal net worth tracker or budgeting app.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, exact, numbers first; a private banker's statement you can click through
+   IDEA: a monthly statement with tabs and pull-out drawers for each line
+   PICTURE: net worth bar split into assets and debt, holdings allocation, plan-vs-actual meters
+   COLOUR and TYPE: oxford blue band, white panels, magenta for the key figure; Red Hat Display + Text
+   LAYOUT: header band with net worth and update status, tab row, one panel per tab, drawer on the right */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f9,#070f26);--pan:light-dark(#fff,#0f1a3a);--ink:light-dark(#0b1f4b,#e8ecf6);--mut:light-dark(#5a6683,#9aa6c4);--line:light-dark(#e2e7f0,#1f2b52);--band:#0b1f4b;--acc:#e0115f;--pos:light-dark(#0b7a4b,#4fd19a);--neg:light-dark(#c0392b,#ff7a6b);--soft:light-dark(#eef1f7,#16234a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;margin:0;line-height:1.1}
+button,input,select{font:inherit;color:inherit}
+.band{background:var(--band);color:#fff;padding:clamp(20px,3vw,36px) max(4vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:flex-end;justify-content:space-between;max-width:1240px;margin:auto}
+.nw small{display:block;opacity:.75;font-size:14px}.nw b{font:700 clamp(34px,6vw,52px)/1.05 "Red Hat Display";display:block}
+.chg{font-size:14px;opacity:.85}
+.due{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 14px;font-size:14px}
+.due.late{background:var(--acc)}.due .btn{background:#fff;color:#0b1f4b;border-color:#fff}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--pan);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.sm{min-height:34px;padding:0 10px;font-size:14px}
+.btn:focus-visible,.tab:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tabs{display:flex;gap:4px;scrollbar-width:none;max-width:1240px;margin:22px auto 0;overflow-x:auto}
+.tab{flex:none;background:none;border:0;color:#fff;opacity:.7;padding:12px 16px;min-height:44px;cursor:pointer;border-radius:10px 10px 0 0;font-weight:600;white-space:nowrap}
+.tab[aria-selected=true]{opacity:1;background:var(--bg);color:var(--ink)}
+main{max-width:1240px;margin:auto;padding:20px max(4vw,16px) 60px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+.kpi{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;text-align:left}
+.kpi small{color:var(--mut);font-size:13px;display:block}.kpi b{font:700 24px/1.2 "Red Hat Display";white-space:nowrap}.kpi i{font-style:normal;font-size:13px;color:var(--mut)}
+.pan{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.pan h3{font-size:18px;margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 4px;border-radius:8px;cursor:pointer;font-size:14px}
+.row:hover{background:var(--soft)}
+.bar{height:12px;background:var(--soft);border-radius:6px;overflow:hidden;position:relative}.bar>span{position:absolute;inset:0 auto 0 0;background:var(--band);border-radius:6px}
+:root .bar>span{background:light-dark(#0b1f4b,#7f9cf5)}.bar>span.a{background:var(--acc)}.bar>em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.mut{color:var(--mut);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;color:var(--mut);font-weight:500;font-size:13px;border-bottom:1px solid var(--line);padding:8px 6px}
+td{border-bottom:1px solid var(--line);padding:8px 6px}tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--line);background:var(--pan);border-radius:20px;padding:6px 12px;min-height:36px;cursor:pointer;font-size:14px}.chip[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
+.fig{position:relative;min-height:220px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tag{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--soft);color:var(--mut);white-space:nowrap}.tag.w{background:#fde7ef;color:#a00c45}
+.drawer{position:fixed;inset:0;background:rgba(5,10,30,.45);display:none;z-index:9}.drawer.on{display:block}
+.drawer>div{position:absolute;right:0;top:0;bottom:0;width:min(560px,100%);background:var(--pan);padding:20px;overflow:auto;box-shadow:-10px 0 40px rgba(0,0,0,.25)}
+.dh{display:flex;justify-content:space-between;gap:10px;align-items:start;margin-bottom:14px}
+form.up{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+label{font-size:13px;color:var(--mut);display:grid;gap:4px}input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--pan);font-size:16px}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}table{font-size:13px}.hide-s{display:none}}
+@media(prefers-reduced-motion:no-preference){.bar>span{transition:width .4s}}
+</style></head><body>
+<header class="band">
+ <div class="top">
+  <div class="nw"><small>Net worth</small><b id="nw">…</b><span class="chg" id="nwc"></span></div>
+  <div class="due" id="due"><span id="dueT">Checking holdings…</span><button class="btn sm" id="dueB">Update</button></div>
+ </div>
+ <nav class="tabs" role="tablist" id="tabs"></nav>
+</header>
+<main id="main"></main>
+<div class="drawer" id="dr" role="dialog" aria-modal="true"><div><div class="dh"><h2 id="drT"></h2><button class="btn sm" id="drX">Close</button></div><div id="drB"></div></div></div>
+<script>const D=__DATA__;</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fm=(v,d=0)=>(v<0?'−':'')+'€'+Math.abs(v).toLocaleString('en-IE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fm2=v=>fm(v,2);
+const sg=v=>(v>0?'+':'')+fm(v).replace('−','−');
+const pc=v=>(v*100).toFixed(1)+'%';
+const cls=v=>v>0?'pos':v<0?'neg':'';
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem('pf.'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('pf.'+k,JSON.stringify(v))}catch(e){}}};
+const today=new Date(),ym=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+let st={tab:(location.hash||'#overview').slice(1),month:ym(today),cat:null,q:'',fx:LS.get('fx',{USD:0.86,GBP:1.15}),prices:LS.get('prices',{}),btc:LS.get('btc',null),hl:D.hl,live:{},liveAt:null,hlLive:false,tx:D.tx,txLive:false};
+const TABS=[['overview','Overview'],['investments','Investments'],['budget','Budget'],['transactions','Transactions'],['update','Monthly update']];
+const COLS=D.hlCols;
+const num=s=>{if(typeof s==='number')return s;s=String(s||'').trim();if(!s)return 0;const neg=/^\(|^-|−/.test(s);const v=parseFloat(s.replace(/[^\d.,]/g,'').replace(/,/g,''));return isNaN(v)?0:neg?-v:v};
+// ---------- investments ----------
+const toEur=(v,c)=>c==='EUR'?v:c==='GBX'?v/100*(st.fx.GBP||1):v*(st.fx[c]||1);
+function positions(){return D.t212.positions.filter(p=>p.sh>0).map(p=>{const L=st.live[p.t];const pr=L?L.p:(st.prices[p.t]?.p??p.last),pd=L?'live':(st.prices[p.t]?.d??p.lastd),cur=L?L.c:p.pc;const cost=Object.entries(p.cost).reduce((s,[c,v])=>s+toEur(v,c),0);const val=p.sh*toEur(pr,cur);const div=Object.entries(p.div).reduce((s,[c,v])=>s+toEur(v,c),0);const age=L?0:(today-new Date(pd))/864e5;return {...p,pr,pd,cur,live:!!L,cost,val,pl:val-cost,div,stale:age>31}}).sort((a,b)=>b.val-a.val)}
+function inv(){const ps=positions();const cash=Object.entries(D.t212.cash).reduce((s,[c,v])=>s+toEur(v,c),0);const val=ps.reduce((s,p)=>s+p.val,0),cost=ps.reduce((s,p)=>s+p.cost,0);
+ const real=D.t212.positions.reduce((s,p)=>s+Object.entries(p.realized).reduce((a,[c,v])=>a+toEur(v,c),0),0);
+ const div=D.t212.divs.reduce((s,x)=>s+toEur(x.v,x.c),0),int=D.t212.interest.reduce((s,x)=>s+toEur(x.v,x.c),0);
+ const dep=D.t212.flows.reduce((s,x)=>s+toEur(x.v,x.c),0);return {ps,cash,val,cost,real,div,int,dep,total:val+cash,stale:ps.filter(p=>p.stale).length}}
+// ---------- holdings & liabilities ----------
+function hlRows(){const r=st.hl.slice(1).filter(x=>x&&x[0]);return r.map(x=>{const o={date:x[0]};COLS.forEach((c,i)=>{o[c.k]=c.btc?num(x[i+1]):num(x[i+1])});return o}).sort((a,b)=>a.date<b.date?-1:1)}
+function worth(o,useEst){const I=inv();const t212=o.t212||(useEst?I.total:0);const btc=(o.crypto||0)*(st.btc||0);const assets=[['Term deposit',o.td,'td'],['Revolut savings',o.sav,'sav'],['Crypto',btc,'crypto'],['Trading 212',t212,'t212'],['House',o.house,'house'],['Other assets',o.other,'other'],['Cash',o.cash,'cash']];const liab=[['House loan',o.hloan,'hloan'],['Other liabilities',o.oliab,'oliab']];const A=assets.reduce((s,a)=>s+(a[1]||0),0),L=liab.reduce((s,a)=>s+(a[1]||0),0);return {assets,liab,A,L,net:A-L,t212Est:!o.t212}}
+// ---------- budget ----------
+const months=[...new Set(st.tx.map(t=>t.date.slice(0,7)))].sort();
+const cntd=c=>D.group[c]&&D.group[c]!=='Not counted';
+function monthAgg(m){const a={};st.tx.filter(t=>t.date.startsWith(m)&&cntd(t.cat)).forEach(t=>a[t.cat]=(a[t.cat]||0)+t.amt);return a}
+// ---------- render ----------
+function header(){const rs=hlRows(),last=rs[rs.length-1]||{},w=worth(last,true);$('#nw').textContent=fm(w.net);
+ const prev=rs[rs.length-2];$('#nwc').textContent=prev?(sg(w.net-worth(prev,true).net)+' since '+prev.date):'First snapshot '+(last.date||'');
+ const lastM=(last.date||'').slice(0,7),due=lastM!==ym(today),d=$('#due');d.classList.toggle('late',due&&today.getDate()>=10);
+ $('#dueT').textContent=due?('Holdings not updated for '+today.toLocaleString('en',{month:'long'})+(today.getDate()>=10?' · overdue':'')):'Holdings up to date · '+last.date;
+ $('#dueB').textContent=due?'Update now':'View';}
+function tabs(){$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab" role="tab" aria-selected="${st.tab===k}" data-t="${k}">${l}</button>`).join('')}
+function kpi(l,v,sub,act,c=''){return `<button class="kpi" data-act="${act||''}"><small>${l}</small><b class="${c}">${v}</b>${sub?`<br><i>${sub}</i>`:''}</button>`}
+function rows(list,max,act,accent){return list.map(([l,v,id,x])=>`<div class="row" data-act="${act}" data-id="${esc(id??l)}"><span>${esc(l)}</span><div class="bar"><span class="${accent?'a':''}" style="width:${max?Math.min(100,Math.abs(v)/max*100):0}%"></span></div><span class="num">${x??fm(v)}</span></div>`).join('')}
+function overview(){const rs=hlRows(),last=rs[rs.length-1]||{},w=worth(last,true),I=inv();const mx=Math.max(...w.assets.map(a=>a[1]),...w.liab.map(a=>a[1]));
+ const cur=monthAgg(ym(today));const sp=Object.entries(cur).filter(([c])=>D.group[c]!=='Income'&&D.group[c]!=='Invest & save').reduce((s,[,v])=>s+v,0);
+ return `<div class="grid">${kpi('Assets',fm(w.A),last.date,'nwhist')}${kpi('Liabilities',fm(w.L),'House loan','nwhist')}${kpi('Investments (est.)',fm(I.total),sg(I.val-I.cost)+' unrealised','go:investments')}${kpi('Spent this month',fm(-sp),'of '+fm(D.plan.Allowance||0)+' allowance','go:budget')}${kpi('Home equity',fm((last.house||0)-(last.hloan||0)),pc(((last.house||0)-(last.hloan||0))/(last.house||1))+' owned','asset:house')}</div>
+ <div class="two"><div class="pan"><h3>Assets <span class="mut">tap a line for history</span></h3>${rows(w.assets.filter(a=>a[1]),mx,'asset')}${w.t212Est?'<p class="note">Trading 212 is empty in the sheet, so the estimate from the extracts is shown.</p>':''}${!st.btc&&last.crypto?`<p class="note">Crypto: ${last.crypto} BTC, set a BTC price in Monthly update to value it.</p>`:''}</div>
+ <div class="pan"><h3>Liabilities</h3>${rows(w.liab,mx,'asset',true)}<h3 style="margin-top:16px">Net worth history <button class="btn sm" data-act="nwhist">Table</button></h3><div class="fig" id="nwfig"></div></div></div>`}
+function line(el,pts,fmt){if(!el)return;const draw=()=>{const W=el.clientWidth,H=el.clientHeight,p=28;if(pts.length<2){el.innerHTML=`<svg><text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="14">History builds up with each monthly update</text></svg>`;return}
+ const ys=pts.map(x=>x[1]),mn=Math.min(...ys),mx=Math.max(...ys),sx=i=>p+i*(W-2*p)/(pts.length-1),sy=v=>H-p-(v-mn)/((mx-mn)||1)*(H-2*p);
+ el.innerHTML=`<svg><polyline fill="none" stroke="#e0115f" stroke-width="2.5" points="${pts.map((x,i)=>sx(i)+','+sy(x[1])).join(' ')}"/>${pts.map((x,i)=>`<circle cx="${sx(i)}" cy="${sy(x[1])}" r="3.5" fill="#e0115f"><title>${esc(x[0])}: ${fmt(x[1])}</title></circle>`).join('')}<text x="${p}" y="${H-6}" font-size="12" fill="currentColor" opacity=".6">${esc(pts[0][0])}</text><text x="${W-p}" y="${H-6}" font-size="12" text-anchor="end" fill="currentColor" opacity=".6">${esc(pts[pts.length-1][0])}</text></svg>`};
+ draw();new ResizeObserver(draw).observe(el)}
+function bars(el,data,noCum){if(!el)return;const draw=()=>{const W=el.clientWidth,H=el.clientHeight,p=24,n=data.length,bw=(W-2*p)/n;const mx=Math.max(...data.map(d=>Math.max(d[1],d[2]||0)),1);let cum=0;const cm=data.map(d=>cum+=d[1]),cmx=Math.max(...cm,1);
+ el.innerHTML=`<svg>${data.map((d,i)=>{const h=(H-2*p)*d[1]/mx;return `<rect x="${p+i*bw+bw*.15}" y="${H-p-h}" width="${bw*.7}" height="${Math.max(h,0)}" rx="2" fill="currentColor" opacity=".75"><title>${esc(d[0])}: ${fm(d[1])}</title></rect>`}).join('')}${noCum?'':`<polyline fill="none" stroke="#e0115f" stroke-width="2" points="${cm.map((v,i)=>(p+i*bw+bw/2)+','+(H-p-(H-2*p)*v/cmx)).join(' ')}"/>`}${W>520?data.map((d,i)=>i%Math.ceil(n/8)?'':`<text x="${p+i*bw+bw/2}" y="${H-6}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".6">${esc(d[0])}</text>`).join(''):''}</svg>`};draw();new ResizeObserver(draw).observe(el)}
+function investments(){const I=inv(),hl=hlRows().slice(-1)[0]||{};const sheet=hl.t212||0,diff=sheet?sheet-I.total:null;
+ return `<div class="grid">${kpi('Value (est.)',fm(I.total),'positions + cash','recon')}${kpi('Unrealised P/L',sg(I.val-I.cost),pc((I.val-I.cost)/(I.cost||1)),'recon',cls(I.val-I.cost))}${kpi('Realised P/L',sg(I.real),'from sales','closed',cls(I.real))}${kpi('Dividends',fm(I.div),D.t212.divs.length+' payments','divs')}${kpi('Interest on cash',fm(I.int),'since 2023','interest')}${kpi('Net deposited',fm(I.dep),'since '+D.t212.first,'deposits')}</div>
+ <div class="pan"><h3>Reconciliation with Holdings sheet <button class="btn sm" data-act="recon">Details</button></h3>${sheet?`<div class="row" data-act="recon"><span>Difference</span><div class="bar"><span class="a" style="width:${Math.min(100,Math.abs(diff)/I.total*500)}%"></span></div><span class="num ${Math.abs(diff)<=I.total*.03?'pos':'neg'}">${sg(diff)} · ${pc(diff/I.total)}</span></div><p class="note">${Math.abs(diff)<=I.total*.03?'<span class="tag">Close match</span> Within 3% of the extracts, so the sheet looks right.':'<span class="tag w">Check</span> More than 3% apart. Update old prices or check the sheet value.'}</p>`:`<p class="mut">Trading 212 has no value in the latest Holdings row (${esc(hl.date||'')}). Enter the total shown in the Trading 212 app in Monthly update; this page then checks it against the extracts.</p>`}<p class="note">${st.liveAt?`<span class="tag">Live prices</span> From the Prices tab of your budget sheet${D.builtAt?', as of '+new Date(D.builtAt).toLocaleDateString('en-GB'):''}. `:''}${I.stale?`<span class="tag w">${I.stale} without live price</span> These use the last trade price; tap one to set a price.`:''}</p></div>
+ <div class="two"><div class="pan"><h3>Allocation</h3>${rows(I.ps.map(p=>[p.t,p.val,p.t,fm(p.val)+' · '+pc(p.val/I.total)]),Math.max(I.ps[0]?.val||0,I.cash),'pos')}${rows([['Cash',I.cash,'cash',fm(I.cash)+' · '+pc(I.cash/I.total)]],Math.max(I.ps[0]?.val||0,I.cash),'cash',true)}</div>
+ <div class="pan"><h3>Monthly deposits <span class="mut">bars: month, line: cumulative</span></h3><div class="fig" id="depfig"></div></div></div>
+ <div class="pan"><h3>Holdings <span class="chips"><button class="chip" data-act="closed">Closed positions</button><button class="chip" data-act="trades">All trades</button><button class="chip" data-act="fx">FX rates</button></span></h3><div class="scroll"><table><thead><tr><th>Ticker</th><th class="hide-s">Name</th><th class="num">Shares</th><th class="num">Price</th><th class="num">Value</th><th class="num">Cost</th><th class="num">P/L</th></tr></thead><tbody>${I.ps.map(p=>`<tr data-act="pos" data-id="${esc(p.t)}"><td><b>${esc(p.t)}</b>${p.stale?' <span class="tag w">old price</span>':''}</td><td class="hide-s">${esc(p.name)}</td><td class="num">${+p.sh.toFixed(4)}</td><td class="num">${p.pr.toFixed(2)} ${esc(p.cur)}${p.live?' <span class="tag">live</span>':''}</td><td class="num">${fm(p.val)}</td><td class="num">${fm(p.cost)}</td><td class="num ${cls(p.pl)}">${sg(p.pl)}</td></tr>`).join('')}</tbody></table></div></div>`}
+function depData(){const m={};D.t212.flows.forEach(f=>{const k=f.d.slice(0,7);m[k]=(m[k]||0)+toEur(f.v,f.c)});const ks=Object.keys(m).sort();const out=[];if(!ks.length)return out;let [y,mo]=ks[0].split('-').map(Number);const end=ym(today);for(;;){const k=y+'-'+String(mo).padStart(2,'0');if(k>='2024-01')out.push([k,m[k]||0]);if(k>=end)break;mo++;if(mo>12){mo=1;y++}}return out}
+function budget(){const m=st.month,a=monthAgg(m),cats=D.budgetCats;const plan=c=>D.plan[c]||0;
+ const inc=cats.filter(c=>D.group[c]==='Income').reduce((s,c)=>s+(a[c]||0),0),is=cats.filter(c=>D.group[c]==='Invest & save').reduce((s,c)=>s+(a[c]||0),0);const sp=Object.entries(a).reduce((s,[,v])=>s+v,0)-inc-is;
+ const exp=cats.filter(c=>D.group[c]!=='Income').map(c=>[c,-(a[c]||0),-plan(c)]).filter(x=>x[1]||x[2]);const mx=Math.max(...exp.map(x=>Math.max(x[1],x[2])),1);
+ return `<div class="chips" style="margin-bottom:12px">${months.filter(x=>x>='2026-06').map(x=>`<button class="chip" aria-pressed="${x===m}" data-act="month" data-id="${x}">${new Date(x+'-01T12:00').toLocaleString('en',{month:'short',year:'2-digit'})}</button>`).join('')}<button class="chip" data-act="early">Jan to May</button></div>
+ <div class="grid">${kpi('Income',fm(inc),'allowance + refunds','cat:Allowance')}${kpi('Invested + saved',fm(-is),'Trading 212 + pocket','cat:Investing')}${kpi('Spent',fm(-sp),'plan '+fm(-cats.filter(c=>!['Income','Invest & save'].includes(D.group[c])).reduce((s,c)=>s+plan(c),0)),'month-tx')}${kpi('Left',sg(inc+is+sp),'income minus all out','month-tx',cls(inc+is+sp))}</div>
+ <div class="two"><div class="pan"><h3>Plan vs actual <span class="mut">bar: actual, mark: plan</span></h3>${exp.map(([c,v,p])=>`<div class="row" data-act="cat" data-id="${esc(c)}"><span>${esc(c)}</span><div class="bar"><span class="${p&&v>p?'a':''}" style="width:${v/mx*100}%"></span>${p?`<em style="left:${p/mx*100}%"></em>`:''}</div><span class="num">${fm(v)}${p?` <span class="mut">/ ${fm(p)}</span>`:''}</span></div>`).join('')}</div>
+ <div class="pan"><h3>Months since June <span class="mut">spending excl. investing</span></h3><div class="fig" id="mfig"></div><p class="note">Plan amounts are a first proposal; change them in the <a href="${D.budgetUrl}" target="_blank" rel="noopener">budget sheet</a>.</p></div></div>`}
+function txTable(list){return `<div class="scroll"><table><thead><tr><th>Date</th><th>Description</th><th class="hide-s">Category</th><th class="num">Amount</th></tr></thead><tbody>${list.map(t=>`<tr data-act="cat" data-id="${esc(t.cat)}"><td>${esc(t.date.slice(5))}</td><td>${esc(t.desc)}</td><td class="hide-s"><span class="tag">${esc(t.cat)}</span></td><td class="num ${cls(t.amt)}">${fm2(t.amt)}</td></tr>`).join('')}</tbody></table></div>`}
+function transactions(){const cats=[...new Set(st.tx.map(t=>t.cat))].sort();const q=st.q.toLowerCase();const list=st.tx.filter(t=>(!st.cat||t.cat===st.cat)&&(!q||t.desc.toLowerCase().includes(q))).slice().reverse();const sum=list.reduce((s,t)=>s+t.amt,0);
+ return `<div class="pan"><h3>Revolut transactions <span class="mut">${st.txLive?'live from budget sheet':'snapshot 2026-12-10'}</span></h3><div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><input id="q" placeholder="Search" value="${esc(st.q)}" style="flex:1 1 200px"><select id="cf"><option value="">All categories</option>${cats.map(c=>`<option ${c===st.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></div><p class="mut">${list.length} transactions · net ${fm2(sum)}</p>${txTable(list.slice(0,300))}</div>`}
+function update(){const last=hlRows().slice(-1)[0]||{},I=inv();const v=k=>last[k]??'';
+ return `<div class="pan"><h3>Monthly holdings update <span class="mut">adds one row to Holdings &amp; Liabilities</span></h3><form class="up" id="upf">
+ <label>Date<input name="date" type="date" value="${new Date(today.getTime()-today.getTimezoneOffset()*6e4).toISOString().slice(0,10)}"></label>
+ ${COLS.map(c=>`<label>${esc(c.l)}${c.btc?' (BTC)':' (€)'}<input name="${c.k}" inputmode="decimal" value="${c.k==='t212'?(v('t212')||I.total.toFixed(2)):v(c.k)}"></label>`).join('')}
+ <label>BTC price (€, for valuing crypto here)<input id="btc" inputmode="decimal" value="${st.btc??''}"></label>
+ <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><button class="btn pri" type="submit">Save to sheet</button><button class="btn" type="button" data-act="copyrow">Copy row</button></div></form>
+ <p class="note" id="ups">Trading 212 is prefilled with the estimate (${fm2(I.total)}). Keep it, or type the figure from the Trading 212 app. Within 3% counts as a match.</p></div>
+ <div class="pan"><h3>Monthly routine</h3><div class="row" data-act="go:investments"><span>1. Trading 212</span><div></div><span class="mut">total from app, export new CSV to Drive</span></div><div class="row" data-act="go:update"><span>2. Revolut</span><div></div><span class="mut">savings pocket balance</span></div><div class="row" data-act="go:update"><span>3. Bank</span><div></div><span class="mut">term deposit, cash, loan balance</span></div><div class="row" data-act="go:budget"><span>4. Budget</span><div></div><span class="mut">check last month plan vs actual</span></div></div>`}
+function render(){tabs();header();const m=$('#main');m.innerHTML={overview,investments,budget,transactions,update}[st.tab]?.()||overview();
+ if(st.tab==='overview')line($('#nwfig'),hlRows().map(r=>[r.date,worth(r,true).net]),fm);
+ if(st.tab==='investments')bars($('#depfig'),depData());
+ if(st.tab==='budget')bars($('#mfig'),months.filter(x=>x>='2026-06').map(x=>{const a=monthAgg(x);return [x.slice(2),-Object.entries(a).filter(([c])=>!['Income','Invest & save'].includes(D.group[c])).reduce((s,[,v])=>s+v,0)]}),true);
+ if(st.tab==='transactions'){$('#q').oninput=e=>{st.q=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)};$('#cf').onchange=e=>{st.cat=e.target.value||null;render()}}
+ if(st.tab==='update'){$('#upf').onsubmit=save;$('#btc').onchange=e=>{st.btc=num(e.target.value)||null;LS.set('btc',st.btc);header()}}}
+// ---------- drawer ----------
+function open(t,h){$('#drT').textContent=t;$('#drB').innerHTML=h;$('#dr').classList.add('on');$('#drX').focus()}
+$('#drX').onclick=()=>$('#dr').classList.remove('on');$('#dr').onclick=e=>{if(e.target.id==='dr')$('#dr').classList.remove('on')};document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#dr').classList.remove('on')});
+const tbl=(h,r)=>`<div class="scroll"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const ACT={
+ 'go':id=>{st.tab=id;location.hash=id;render();scrollTo(0,0)},
+ month:id=>{st.month=id;render()},
+ early:()=>open('January to May 2026',tbl(['Month','Category','Net'],months.filter(m=>m<'2026-06').flatMap(m=>Object.entries(monthAgg(m)).map(([c,v])=>[m,esc(c),`<span class="num">${fm2(v)}</span>`])))+'<p class="note">Months before the budget started; shown for reference only.</p>'),
+ cat:id=>{const l=st.tx.filter(t=>t.cat===id&&(st.tab!=='budget'||t.date.startsWith(st.month)));open(id+(st.tab==='budget'?' · '+st.month:''),`<p class="mut">${D.group[id]||''} · ${l.length} transactions · ${fm2(l.reduce((s,t)=>s+t.amt,0))}</p>`+txTable(l.slice().reverse())+`<button class="btn sm" style="margin-top:12px" data-act="allcat" data-id="${esc(id)}">All months</button>`)},
+ allcat:id=>{st.cat=id;st.tab='transactions';$('#dr').classList.remove('on');render()},
+ 'month-tx':()=>{const l=st.tx.filter(t=>t.date.startsWith(st.month)&&cntd(t.cat));open('All of '+st.month,txTable(l.slice().reverse()))},
+ asset:k=>{const rs=hlRows();const id=COLS.find(c=>c.k===k)?.l||k;open(id,tbl(['Date','Value'],rs.map(r=>[esc(r.date),`<span class="num">${k==='crypto'?r.crypto+' BTC':fm2(k==='t212'&&!r.t212?inv().total:r[k]||0)}</span>`]))+'<p class="note">One row per monthly update in Holdings &amp; Liabilities.</p>')},
+ nwhist:()=>{const rs=hlRows();open('Net worth by update',tbl(['Date','Assets','Liabilities','Net'],rs.map(r=>{const w=worth(r,true);return [esc(r.date),fm(w.A),fm(w.L),'<b>'+fm(w.net)+'</b>']})))},
+ pos:id=>{const p=inv().ps.find(x=>x.t===id);const tr=D.t212.trades.filter(t=>t.t===id).reverse(),dv=D.t212.divs.filter(d=>d.t===id).reverse();
+  open(id+' · '+p.name,`<div class="grid">${kpi('Value',fm(p.val),p.sh+' shares')}${kpi('Cost',fm(p.cost),'avg '+(p.cost/p.sh).toFixed(2)+' €')}${kpi('P/L',sg(p.pl),pc(p.pl/(p.cost||1)),'',cls(p.pl))}${kpi('Dividends',fm(p.div),dv.length+' payments')}</div>
+  <div class="pan"><h3>Price</h3><form id="pf" style="display:flex;gap:8px;flex-wrap:wrap"><input id="pp" inputmode="decimal" value="${p.pr}" style="flex:1"><span class="mut" style="align-self:center">${esc(p.cur)} · ${esc(p.pd)}</span><button class="btn pri sm">Save</button></form><p class="note">ISIN ${esc(p.isin)}. ${p.live?'A live price is used; a saved price only applies when the live one is missing.':'Saved on this device only.'}</p></div>
+  <h3 style="margin:14px 0 8px">Trades</h3>${tbl(['Date','Side','Shares','Price','Total'],tr.map(t=>[esc(t.d),esc(t.a),+t.n.toFixed(4),t.p.toFixed(2)+' '+esc(t.pc),t.tot.toFixed(2)+' '+esc(t.c)]))}
+  ${dv.length?`<h3 style="margin:14px 0 8px">Dividends</h3>${tbl(['Date','Amount'],dv.map(d=>[esc(d.d),d.v.toFixed(2)+' '+esc(d.c)]))}`:''}`);
+  $('#pf').onsubmit=e=>{e.preventDefault();st.prices[id]={p:num($('#pp').value),d:ym(today)+'-'+String(today.getDate()).padStart(2,'0')};LS.set('prices',st.prices);$('#dr').classList.remove('on');render()}},
+ cash:()=>open('Cash in Trading 212',tbl(['Currency','Amount','In €'],Object.entries(D.t212.cash).map(([c,v])=>[esc(c),v.toFixed(2),fm2(toEur(v,c))]))+'<p class="note">Rebuilt from every deposit, trade, dividend, interest payment and conversion in the extracts.</p>'),
+ closed:()=>{const c=D.t212.positions.filter(p=>p.sh<=0).map(p=>({...p,r:Object.entries(p.realized).reduce((s,[k,v])=>s+toEur(v,k),0)})).sort((a,b)=>b.r-a.r);open('Closed positions ('+c.length+')',tbl(['Ticker','Name','Trades','Realised'],c.map(p=>[`<b>${esc(p.t)}</b>`,esc(p.name),p.buys+p.sells,`<span class="${cls(p.r)}">${sg(p.r)}</span>`])))},
+ trades:()=>open('All trades ('+D.t212.trades.length+')',tbl(['Date','Side','Ticker','Total'],D.t212.trades.slice().reverse().map(t=>[esc(t.d),esc(t.a),`<b>${esc(t.t)}</b>`,t.tot.toFixed(2)+' '+esc(t.c)]))),
+ divs:()=>{const y={};D.t212.divs.forEach(d=>{const k=d.d.slice(0,4);y[k]=(y[k]||0)+toEur(d.v,d.c)});open('Dividends',`<div class="grid">${Object.entries(y).map(([k,v])=>kpi(k,fm2(v))).join('')}</div>`+tbl(['Date','Ticker','Amount'],D.t212.divs.slice().reverse().map(d=>[esc(d.d),esc(d.t),d.v.toFixed(2)+' '+esc(d.c)])))},
+ interest:()=>{const y={};D.t212.interest.forEach(d=>{const k=d.m.slice(0,4);y[k]=(y[k]||0)+toEur(d.v,d.c)});open('Interest on cash',`<div class="grid">${Object.entries(y).map(([k,v])=>kpi(k,fm2(v))).join('')}</div>`+tbl(['Month','Currency','Amount'],D.t212.interest.slice().reverse().map(d=>[esc(d.m),esc(d.c),d.v.toFixed(2)])))},
+ deposits:()=>{const y={};D.t212.flows.forEach(d=>{const k=d.d.slice(0,4);y[k]=(y[k]||0)+toEur(d.v,d.c)});open('Deposits and withdrawals',`<div class="grid">${Object.entries(y).map(([k,v])=>kpi(k,fm(v))).join('')}</div>`+tbl(['Date','Amount'],D.t212.flows.slice().reverse().map(d=>[esc(d.d),`<span class="${cls(d.v)}">${d.v.toFixed(2)} ${esc(d.c)}</span>`+(d.note?' <span class="tag">promo</span>':'')])))},
+ recon:()=>{const I=inv(),hl=hlRows().slice(-1)[0]||{};open('Trading 212 check',tbl(['Item','€'],[['Positions at current prices',fm2(I.val)],['Cash (EUR+USD+GBP)',fm2(I.cash)],['<b>Estimated total</b>','<b>'+fm2(I.total)+'</b>'],['Holdings sheet ('+esc(hl.date||'')+')',hl.t212?fm2(hl.t212):'empty'],['Difference',hl.t212?sg(hl.t212-I.total)+' ('+pc((hl.t212-I.total)/I.total)+')':'n/a'],['Tolerance','±3% counts as a match'],['Cost of open positions',fm2(I.cost)],['Net deposited since 2020',fm2(I.dep)],['Gain vs deposits',sg(I.total-I.dep)]].map(r=>r))+'<p class="note">USD and GBP converted at the FX rates you set. Old prices make the estimate drift; update them per holding.</p>')},
+ fx:()=>{open('FX rates',`<form id="fxf" class="up"><label>€ per 1 USD<input id="fu" inputmode="decimal" value="${st.fx.USD}"></label><label>€ per 1 GBP<input id="fg" inputmode="decimal" value="${st.fx.GBP}"></label><button class="btn pri">Save</button></form><p class="note">${st.liveAt?'Live rates from Google Finance are in use and replace these.':'Used when live rates are not available.'} Cost basis in USD is converted at today\'s rate.</p>`);$('#fxf').onsubmit=e=>{e.preventDefault();st.fx={USD:num($('#fu').value)||.86,GBP:num($('#fg').value)||1.15};LS.set('fx',st.fx);$('#dr').classList.remove('on');render()}},
+ copyrow:()=>{const r=formRow();navigator.clipboard?.writeText(r.join('\t')).then(()=>$('#ups').textContent='Row copied. Paste it under the last row in the sheet.',()=>$('#ups').textContent='Copy was blocked: '+r.join(' | '))}
+};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){st.tab=t.dataset.t;location.hash=st.tab;render();return}
+ const a=e.target.closest('[data-act]');if(!a||!a.dataset.act)return;const [k,v]=a.dataset.act.split(':');(ACT[k]||(()=>{}))(v??a.dataset.id)});
+$('#dueB').onclick=()=>ACT.go('update');
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)&&h!==st.tab){st.tab=h;render()}});
+function formRow(){const f=new FormData($('#upf'));return [f.get('date'),...COLS.map(c=>{const v=num(f.get(c.k));return c.btc?(v+' BTC'):v})]}
+// ---------- live data ----------
+let mcp=null;
+async function save(e){e.preventDefault();const s=$('#ups'),row=formRow();if(!mcp){s.innerHTML='Saving to the sheet works in the <a href="'+D.claudeUrl+'" target="_blank" rel="noopener">Claude version</a>. Or use Copy row and paste it into the sheet.';return}
+ s.textContent='Saving…';try{await mcp.callTool('Google Sheets','append_values',{spreadsheetId:D.hlId,range:'Sheet1!A1',values:[row]});s.textContent='Saved to Holdings & Liabilities.';try{await mcp.invalidate('Google Sheets','get_values')}catch(_){}}
+ catch(err){s.textContent=err?.code==='needs_reauth'?'Reconnect Google Sheets in claude.ai Settings, Connectors, then try again.':err?.code==='server_not_connected'?'Add the Google Sheets connector in claude.ai Settings, Connectors.':'Not saved ('+(err?.code||'error')+'). Check the sheet before trying again.'}}
+function applyPrices(v,at){const lv={},fx={...st.fx};v.forEach(r=>{const t=r[0],pr=num(r[2]),c=r[3];if(!t||!pr)return;if(['USD','GBP'].includes(t))fx[t]=pr;else if(t==='BTC')st.btc=pr;else lv[t]={p:pr,c:c||'EUR'}});st.live=lv;st.fx=fx;st.liveAt=at}
+if(D.prices)applyPrices(D.prices,D.builtAt);
+render();
+(async()=>{mcp=await window.claude?.use?.('mcp').catch(()=>null);if(!mcp)return;
+ mcp.watchTool('Google Sheets','get_values',{spreadsheetId:D.hlId,range:'Sheet1!A1:J400'},ev=>{if(ev.type!=='data')return;const p=ev.result.payload,v=p?.values||p?.content?.values;if(Array.isArray(v)&&v.length>1){st.hl=v;st.hlLive=true;render()}});
+ mcp.watchTool('Google Sheets','get_values',{spreadsheetId:D.budgetId,range:'Prices!A2:D30'},ev=>{if(ev.type!=='data')return;const p=ev.result.payload,v=p?.values||p?.content?.values;if(!Array.isArray(v))return;applyPrices(v,Date.now());render()},{refetchInterval:900000});
+ mcp.watchTool('Google Sheets','get_values',{spreadsheetId:D.budgetId,range:'Transactions!A2:E2000'},ev=>{if(ev.type!=='data')return;const p=ev.result.payload,v=p?.values||p?.content?.values;if(Array.isArray(v)&&v.length>10){st.tx=v.filter(r=>r[0]&&r[2]).map(r=>({date:String(r[0]).slice(0,10),type:r[1],cat:r[2],amt:num(r[3]),desc:r[4]||''})).sort((a,b)=>a.date<b.date?-1:1);st.txLive=true;render()}});
+})();
+}
+</script></body></html>
