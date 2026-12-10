@@ -256,7 +256,7 @@ function siCols(rows,k){const last=rows[rows.length-1];let pick;
  pick=pick.filter(r=>r.date<TODAY.slice(0,8)+'01'||r.date<TODAY);pick=pick.concat([last]);
  return pick.map((r,i)=>({...r,label:r.live?'Now':k==='all'?r.date.slice(0,4):P(r.date).toLocaleString('en',{month:'short'})+(k==='3'||r.date.slice(5,7)==='01'||i===0?" ’"+r.date.slice(2,4):'')}))}
 // ---------- monthly checklist ----------
-const next10=()=>{const d=new Date(today.getFullYear(),today.getMonth(),10);if(today.getDate()>10)d.setMonth(d.getMonth()+1);return iso(d)};
+const next10=()=>{const d=new Date(today.getFullYear(),today.getMonth(),10);if(today.getDate()>=10)d.setMonth(d.getMonth()+1);return iso(d)};
 const ckKey=()=>{const d=new Date(today);if(d.getDate()<10)d.setMonth(d.getMonth()-1);return ym(d)};
 function ckItems(){const k=ckKey(),m=P(k+'-10'),L=[];const lastExport=D.t212.last||RE.date;
  L.push(['t212','Trading 212: export a new CSV',[`In the Trading 212 app: History, Export, from ${dname(lastExport)} to today, all data types.`,'Upload the file to the Trading 212 folder in Google Drive.','The phone app reads it on the 11th; for the Claude app, see the last step.'],'https://drive.google.com/drive/folders/1oPEZCMFDCQ87ogIwHFfcTH5pBRv6XQkR']);
