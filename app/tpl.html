@@ -143,7 +143,7 @@ let F=D.facts||{};let CL=F.cls||{};
 const SER=[['t212','Trading 212','var(--c1)'],['sav','Revolut savings','var(--c2)'],['cur','Revolut current','var(--c3)'],['td','Term deposit','var(--c4)'],['crypto','Crypto','var(--c5)'],['car','Car','var(--c6)'],['house','House','var(--c7)']];
 const SC=Object.fromEntries(SER.map(s=>[s[0],s[2]]));const SL=Object.fromEntries(SER.map(s=>[s[0],s[1]]));SL.loan='House loan';SC.loan='var(--c8)';
 let st={tab:(location.hash||'#overview').slice(1),month:bm(today),cat:null,q:'',fx:LS.get('fx',{USD:0.92,GBP:1.18}),prices:LS.get('prices',{}),btc:LS.get('btc',null),hl:D.hl,live:{},liveAt:null,tx:D.tx,txLive:false,hist:null,
- pend:LS.get('pend',[]),txOv:LS.get('txOv',{}),planOv:LS.get('planOv',{def:{},m:{}}),bgrid:{},bRows:{},bCols:{},catRows:D.catRows||[],rng:{si:'1',nw:'all'},hide:{si:new Set(),nw:new Set()},proj:LS.get('proj',{r:6,inv:null,sav:null,hg:2,yrs:10}),showProj:true,chk:LS.get('chk',{}),mcp:false};
+ pend:LS.get('pend',[]),txOv:LS.get('txOv',{}),planOv:LS.get('planOv',{def:{},m:{}}),bgrid:{},bRows:{},bCols:{},catRows:D.catRows||[],rng:{si:'1',nw:'all'},hide:{si:new Set(),nw:new Set()},proj:LS.get('proj',{r:6,inv:null,sav:null,hg:2,yrs:10}),showProj:true,chk:LS.get('chk',{}),ivw:LS.get('ivw','long'),stp:LS.get('stp','m1'),ret:null,mcp:false};
 const TABS=[['overview','Overview'],['insights','Insights'],['networth','Net worth'],['investments','Investments'],['budget','Budget'],['transactions','Transactions'],['monthly','On the 10th']];
 const COLS=D.hlCols;
 // ---------- investments ----------
@@ -350,7 +350,7 @@ function savBox(){const s=savNow();const r=F.sav?.rate||0;return `<div class="st
 // ---------- investments ----------
 const RC={US:'var(--c1)',Global:'var(--c2)','World ex-US':'var(--c3)','Emerging markets':'var(--c4)',India:'var(--c5)',Eurozone:'var(--c7)',Other:'var(--c6)',Cash:'var(--c6)'};
 function investments(){const I=inv(),ps=I.ps,ins=insights();const by=(f)=>{const m={};ps.forEach(p=>{const k=f(p);m[k]=(m[k]||0)+p.val});return m};
- const typ=by(p=>p.type==='ETF'?'ETFs':'Single stocks');typ.Cash=I.cash;const reg=by(p=>p.region);const cur=by(p=>p.cur==='GBX'?'GBP':p.cur);const usx=ps.reduce((s,p)=>s+p.val*p.us,0);
+ const typ=by(p=>p.type==='ETF'?'ETFs':'Single stocks');typ.Cash=I.cash;const cN=typeof cryptoNow==='function'?cryptoNow():{};if(cN.val)typ.Crypto=cN.val;const reg=by(p=>p.region);const cur=by(p=>p.cur==='GBX'?'GBP':p.cur);const usx=ps.reduce((s,p)=>s+p.val*p.us,0);
  const parts=[['Unrealised (open positions)',I.val-I.cost],['Realised (sold)',I.real],['Dividends',I.div+I.adj],['Interest on cash',I.int],['Fees and taxes',-I.fees]];const other=I.gain-parts.reduce((s,x)=>s+x[1],0);parts.push(['FX and other',other]);const pm=Math.max(...parts.map(x=>Math.abs(x[1])),1);
  const wl=ps.slice().sort((a,b)=>b.pl-a.pl);const wm=Math.max(...wl.map(p=>Math.abs(p.pl)),1);
  const closed=D.t212.positions.filter(p=>p.sh<=0).map(p=>({...p,r:sumC(p.realized)}));const wins=closed.filter(p=>p.r>0);
@@ -359,7 +359,7 @@ function investments(){const I=inv(),ps=I.ps,ins=insights();const by=(f)=>{const
  <div class="three"><div class="pan"><h3>Going well</h3>${insList(ins.ok,'ok','✓')}</div><div class="pan"><h3>Watch</h3>${insList(ins.wa,'wa','!')}</div><div class="pan"><h3>Worth considering</h3>${insList(ins.id,'id','→')}<p class="note">General observations from your own data, not financial advice.</p></div></div>
  <div class="two"><div class="pan"><h3>Where the gain comes from <button class="btn sm" data-act="gain">Details</button></h3>${parts.map(([l,v])=>`<div class="row" data-act="gain"><span>${l}</span><div class="dv"><div>${v<0?`<span class="l" style="width:${Math.abs(v)/pm*100}%"></span>`:''}</div><div>${v>0?`<span class="g" style="width:${v/pm*100}%"></span>`:''}</div></div><span class="num ${cls(v)}">${sg(v)}</span></div>`).join('')}<div class="row" style="font-weight:700"><span>Total gain</span><div></div><span class="num ${cls(I.gain)}">${sg(I.gain)}</span></div></div>
  <div class="pan"><h3>Winners and losers <span class="mut">open positions, € vs cost</span></h3>${wl.map(p=>`<div class="row" data-act="pos" data-id="${esc(p.t)}"><span><b>${esc(p.t)}</b> <span class="mut">${spc(p.ret)}</span></span><div class="dv"><div>${p.pl<0?`<span class="l" style="width:${Math.abs(p.pl)/wm*100}%"></span>`:''}</div><div>${p.pl>0?`<span class="g" style="width:${p.pl/wm*100}%"></span>`:''}</div></div><span class="num ${cls(p.pl)}">${sg(p.pl)}</span></div>`).join('')}</div></div>
- <div class="three"><div class="pan" data-act="alloc" style="cursor:pointer"><h3>By type</h3>${donut(Object.entries(typ).map(([k,v],i)=>[k,v,['var(--c1)','var(--c5)','var(--c6)'][i]]))}</div>
+ <div class="three"><div class="pan" data-act="alloc" style="cursor:pointer"><h3>By type</h3>${donut(Object.entries(typ).map(([k,v],i)=>[k,v,['var(--c1)','var(--c5)','var(--c6)','var(--c4)'][i]]))}</div>
  <div class="pan" data-act="alloc" style="cursor:pointer"><h3>By region <span class="mut">US look-through ${pc(usx/(I.val||1),0)}</span></h3>${donut(Object.entries(reg).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v,RC[k]||'var(--c6)']))}</div>
  <div class="pan" data-act="fx" style="cursor:pointer"><h3>By price currency</h3>${donut(Object.entries(cur).sort((a,b)=>b[1]-a[1]).map(([k,v],i)=>[k,v,['var(--c1)','var(--c2)','var(--c4)'][i]||'var(--c6)']))}</div></div>
  <div class="two"><div class="pan"><h3>Money put in per month <span class="mut">since 2024</span></h3><div class="fig sm" id="depfig"></div></div>
@@ -498,6 +498,39 @@ function reconEdit(){const L=recState();
 
 const _tx0=transactions;transactions=function(){return recPanel()+_tx0()};
 const _mo0=monthly;monthly=function(){return recPanel()+_mo0()};
+// ---------- crypto + short-term investments ----------
+function cryptoNow(){const b=F.btc||{};const buys=b.buys||[];const qty=b.qty||buys.reduce((s,x)=>s+x[1],0);const cost=buys.reduce((s,x)=>s+x[2],0);const val=qty*(st.btc||0);
+ const fl=buys.map(x=>[x[0],-x[2]]).concat([[TODAY,val]]).sort((a,b)=>a[0]<b[0]?-1:1);return {qty,cost,val,gain:val-cost,irr:val?xirr(fl):null,buys}}
+function cryptoPanel(){const c=cryptoNow();if(!c.qty)return '';const I=inv();const tot=I.total+c.val;
+ return `<div class="pan"><h3>Crypto <span class="mut">Bitcoin, ${c.qty} BTC</span></h3><div class="stats" style="margin-top:0"><div><small>Value</small><b>${fm(c.val)}</b></div><div><small>Paid</small><b>${fm(c.cost)}</b></div><div><small>Gain</small><b class="${cls(c.gain)}">${sg(c.gain)} (${spc(c.gain/(c.cost||1))})</b></div><div><small>Per year</small><b class="${cls(c.irr)}">${c.irr!=null?pc(c.irr):'–'}</b></div><div><small>Share of investments</small><b>${pc(c.val/(tot||1),1)}</b></div></div>
+ ${tbl(['Bought','BTC','Paid','Now','Change'],c.buys.map(b=>{const now=b[1]*(st.btc||0);return [dname(b[0]),b[1],fm(b[2]),fm(now),`<span class="num ${cls(now-b[2])}">${spc(now/b[2]-1)}</span>`]}))}
+ <p class="note">Trading 212 plus crypto: ${fm(tot)}. Price from Google Finance.</p></div>`}
+const RP=[['w1','1 week',7],['m1','1 month',30],['m3','3 months',91],['m6','6 months',182],['ytd','This year',0]];
+function stData(k){const R=st.ret||{};const days=(RP.find(x=>x[0]===k)||RP[1])[2];const from=k==='ytd'?TODAY.slice(0,4)+'-01-01':iso(new Date(today.getTime()-days*864e5));const fxThen=c=>c==='EUR'?1:c==='GBX'?(R.GBP?.[k]||st.fx.GBP)/100:(R[c]?.[k]||st.fx[c]||1);
+ const I=inv();const rows=[],skip=[];
+ I.ps.forEach(p=>{const L=st.live[p.t];const then=R[p.t]?.[k];if(!L||!then){skip.push(p.t);return}
+  const tr=D.t212.trades.filter(t=>t.t===p.t&&t.d>=from);const bought=tr.reduce((s,t)=>s+(t.a==='Buy'?1:-1)*toEur(t.tot,t.c),0);const shBought=tr.reduce((s,t)=>s+(t.a==='Buy'?1:-1)*t.n,0);
+  const sh0=Math.max(0,p.sh-shBought);const v0=sh0*then*fxThen(L.c);const g=p.val-v0-bought;const base=v0+Math.max(0,bought)/2;rows.push({t:p.t,name:p.name,v0,v1:p.val,flow:bought,g,r:base>0?g/base:0,px:L.p/then-1})});
+ const c=cryptoNow();const bt=R.BTC?.[k];if(c.qty&&bt){const nb=c.buys.filter(b=>b[0]>=from);const q0=c.qty-nb.reduce((s,b)=>s+b[1],0);const v0=q0*bt,fl=nb.reduce((s,b)=>s+b[2],0);const g=c.val-v0-fl;rows.push({t:'BTC',name:'Bitcoin',v0,v1:c.val,flow:fl,g,r:(v0+fl/2)>0?g/(v0+fl/2):0,px:(st.btc||0)/bt-1,crypto:1})}
+ const dep=D.t212.flows.filter(f=>f.d>=from).reduce((s,f)=>s+toEur(f.v,f.c),0);const divs=(D.t212.divs||[]).filter(d=>(d.d||d[0])>=from).reduce((s,d)=>s+toEur(d.v??d[1],d.c??d[2]??'EUR'),0);
+ const buys=D.t212.trades.filter(t=>t.a==='Buy'&&t.d>=iso(new Date(today.getTime()-91*864e5))).map(t=>{const L=st.live[t.t];const pr=L?L.p:null;return {...t,now:pr,chg:pr!=null&&t.p?pr/t.p-1:null}}).reverse();
+ return {from,rows,skip,dep,divs,buys,g:rows.reduce((s,r)=>s+r.g,0),v0:rows.reduce((s,r)=>s+r.v0,0),flow:rows.reduce((s,r)=>s+r.flow,0)}}
+function shortTerm(){const k=st.stp||'m1';const S=stData(k);if(!Object.keys(st.ret||{}).length)return `<div class="pan"><p class="mut">Short-term prices come from the Returns tab of your budget sheet. Connect the app to the sheet (Transactions › Connect) to see this view.</p></div>`;
+ const rs=S.rows.slice().sort((a,b)=>b.r-a.r);const up=rs.filter(r=>r.g>0).length;const best=rs[0],worst=rs[rs.length-1];const tr=S.g/((S.v0+S.flow/2)||1);const big=rs.slice().sort((a,b)=>Math.abs(b.g)-Math.abs(a.g))[0];const mx=Math.max(...rs.map(r=>Math.abs(r.r)),.001);
+ const lbl=(RP.find(x=>x[0]===k)||RP[1])[1].toLowerCase();const obs=[];
+ if(big)obs.push(`${esc(big.t)} explains ${pc(Math.abs(big.g)/(rs.reduce((s,r)=>s+Math.abs(r.g),0)||1),0)} of the movement over ${lbl==='this year'?'this year':'the last '+lbl}.`);
+ const btc=rs.find(r=>r.crypto);if(btc){const o=(S.g-btc.g)/((S.v0-btc.v0+S.flow/2)||1);const w=x=>(x>=0?'rose ':'fell ')+pc(Math.abs(x));obs.push(`Bitcoin ${w(btc.px)} while your ETFs and stocks together ${w(o)}. It is ${pc(btc.v1/((S.rows.reduce((s,r)=>s+r.v1,0))||1),1)} of the value here, so its swings barely touch the total.`)}
+ const fxr=st.ret?.USD?.[k];if(fxr){const d=st.fx.USD/fxr-1;if(Math.abs(d)>.01)obs.push(`The dollar ${d>0?'gained':'lost'} ${pc(Math.abs(d))} against the euro, which ${d>0?'lifted':'lowered'} the euro value of your US holdings.`)}
+ const under=S.buys.filter(b=>b.chg!=null&&b.chg<0).length;if(S.buys.length)obs.push(`${S.buys.length-under} of your ${S.buys.length} buys in the last 3 months are above their purchase price${under?`; ${under} are below, which is normal over a few weeks`:''}.`);
+ if(S.dep)obs.push(`You added ${fm(S.dep)} to Trading 212 in this period; that money is not counted as gain above.`);
+ return `<div class="chips" style="margin-bottom:12px">${RP.map(([id,l])=>`<button class="chip" data-act="stp" data-id="${id}" aria-pressed="${id===k}">${l}</button>`).join('')}</div>
+ <div class="grid">${kpi('Market change',sg(S.g),spc(tr)+' over '+lbl,'',cls(S.g),'live')}${kpi('Money added',fm(S.dep),'deposits to Trading 212','')}${kpi('Up / down',up+' / '+(rs.length-up),'holdings that rose / fell','')}${best?kpi('Best',esc(best.t),spc(best.r)+' · '+sg(best.g),'','pos'):''}${worst?kpi('Worst',esc(worst.t),spc(worst.r)+' · '+sg(worst.g),'','neg'):''}</div>
+ <div class="two"><div class="pan"><h3>Movers <span class="mut">${esc(lbl)}, in euros</span></h3>${rs.map(r=>`<div class="row" ${r.crypto?'':`data-act="pos" data-id="${esc(r.t)}"`}><span><b>${esc(r.t)}</b> <span class="mut">${spc(r.r)}</span></span><div class="dv"><div>${r.r<0?`<span class="l" style="width:${Math.abs(r.r)/mx*100}%"></span>`:''}</div><div>${r.r>0?`<span class="g" style="width:${r.r/mx*100}%"></span>`:''}</div></div><span class="num ${cls(r.g)}">${sg(r.g)}</span></div>`).join('')}
+ ${S.skip.length?`<p class="note">No price history for ${S.skip.map(esc).join(', ')} (not in Google Finance), so they are left out here.</p>`:''}</div>
+ <div class="pan"><h3>What happened</h3><ul class="ins">${obs.map(t=>`<li class="id"><span>→</span><span>${t}</span></li>`).join('')}</ul><p class="note">General observations from your own data, not financial advice. Short periods are noisy; the long-term view is the better guide.</p></div></div>
+ ${S.buys.length?`<div class="pan"><h3>Recent buys <span class="mut">last 3 months, price now vs what you paid</span></h3>${tbl(['Date','Ticker','Paid','Now','Change'],S.buys.map(b=>[dname(b.d),esc(b.t),b.p.toFixed(2)+' '+esc(b.pc),b.now!=null?b.now.toFixed(2):'–',b.chg!=null?`<span class="num ${cls(b.chg)}">${spc(b.chg)}</span>`:'–']))}</div>`:''}
+ <p class="note">Market change = value now minus value at the start minus money you put in or took out since (buys and sells counted at their real price). Uses the first close on or after the start date.</p>`}
+const _invest0=investments;investments=function(){const v=st.ivw||'long';return `<div class="chips" style="margin-bottom:14px"><button class="chip" data-act="ivw" data-id="short" aria-pressed="${v==='short'}">Short term</button><button class="chip" data-act="ivw" data-id="long" aria-pressed="${v==='long'}">Long term</button></div>`+(v==='short'?shortTerm():_invest0()+cryptoPanel())};
 // ---------- render ----------
 function render(){tabs();header();const m=$('#main');m.innerHTML=({overview,insights:insightsTab,networth,investments,budget,transactions,monthly}[st.tab]||overview)();after()}
 function after(){const rows=()=>nwRows();
@@ -519,6 +552,8 @@ function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';cl
 const tbl=(h,r)=>`<div class="scroll"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 function histOf(k){const rs=nwRows().slice().reverse();open(SL[k]||k,`<div class="fig sm" id="hfig"></div>`+tbl(['Date','Value'],rs.filter(r=>r[k]).map(r=>[dname(r.date)+(r.live?' <span class="tag g">now</span>':r.est?' <span class="tag w">est.</span>':''),`<span class="num">${fm2(r[k])}${k==='crypto'&&r.btcq?' <span class="mut">'+r.btcq+' BTC</span>':''}</span>`])));chart($('#hfig'),{rows:nwRows().filter(r=>r[k]),series:[[k,SL[k],SC[k]]],label:SL[k]})}
 const ACT={
+ ivw:v=>{st.ivw=v;LS.set('ivw',v);render()},
+ stp:v=>{st.stp=v;LS.set('stp',v);render()},
  revchk:()=>reconEdit(),
  recall:()=>recAdd(recurring().filter(r=>!r.paid&&r.due<=TODAY)),
  recadd:i=>{const r=recurring()[+i];if(r)recAdd([r])},
@@ -647,6 +682,7 @@ render();
  mcp.watchTool('Google Sheets','get_values',{spreadsheetId:D.budgetId,range:'Categories!A5:C40'},ev=>{const v=vals(ev);if(!Array.isArray(v)||v.length<5)return;st.catRows=[];v.forEach((r,i)=>{if(r&&r[0]&&r[1]){D.group[r[0]]=r[1];D.plan[r[0]]=num(r[2]);st.catRows.push([r[0],i+5])}});D.budgetCats=st.catRows.map(x=>x[0]).filter(c=>D.group[c]!=='Not counted');render()});
  mcp.watchTool('Google Sheets','get_values',{spreadsheetId:D.budgetId,range:'Budget!A3:AZ30'},ev=>{const v=vals(ev);if(!Array.isArray(v)||v.length<3)return;const hdr=v[0]||[];const cols={},idx={},grid={},rows={};hdr.forEach((h,j)=>{if(j<2||!h)return;const d=new Date('1 '+String(h)+' 12:00');if(isNaN(d))return;const k=ym(d);cols[k]=colL(j);idx[k]=j;grid[k]={}});v.slice(1).forEach((r,i)=>{if(!r||!r[0]||!r[1])return;rows[r[0]]=i+4;Object.keys(cols).forEach(k=>{grid[k][r[0]]=num(r[idx[k]])})});st.bCols=cols;st.bgrid=grid;st.bRows=rows;render()});
  mcp.watchTool('Google Sheets','get_values',{spreadsheetId:D.budgetId,range:'Reconcile!A2:F500'},ev=>{const v=vals(ev);if(!Array.isArray(v))return;st.rec=v.filter(r=>r&&r[0]&&r[1]).map(r=>({date:String(r[0]).slice(0,10),acc:r[1],actual:num(r[2]),exp:num(r[3]),diff:num(r[4])}));render()});
+ mcp.watchTool('Google Sheets','get_values',{spreadsheetId:D.budgetId,range:'Returns!A2:G30'},ev=>{const v=vals(ev);if(!Array.isArray(v))return;const R={};v.forEach(r=>{if(!r||!r[0])return;const o={};['w1','m1','m3','m6','ytd'].forEach((k,i)=>{const x=num(r[i+2]);if(x)o[k]=x});R[r[0]]=o});st.ret=R;render()});
  mcp.watchTool('Google Sheets','get_values',{spreadsheetId:D.budgetId,range:'Facts!A2'},ev=>{const v=vals(ev);try{if(v&&v[0]&&v[0][0]){setFacts(JSON.parse(v[0][0]));render()}}catch(_){}});
  mcp.watchTool('Google Sheets','get_values',{spreadsheetId:D.budgetId,range:'History!A2:J200'},ev=>{const v=vals(ev);if(Array.isArray(v)&&v.length>5){st.hist=v;render()}});
  mcp.watchTool('Google Sheets','get_values',{spreadsheetId:D.budgetId,range:'Prices!A2:D30'},ev=>{const v=vals(ev);if(!Array.isArray(v))return;applyPrices(v,Date.now());render()},{refetchInterval:900000});
