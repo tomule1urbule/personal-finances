@@ -104,6 +104,7 @@ main{padding-top:22px}
 .sub{font:600 14px "Red Hat Display";margin:16px 0 6px;color:var(--mut)}
 .frm{display:grid;gap:12px}.frm label{display:grid;gap:4px;font-size:13px;color:var(--mut)}.frm input,.frm select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--pan);color:var(--ink);font-size:16px}
 .rcres{background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:-4px}.rcd .tag{display:inline-block;margin-top:6px}
+.sl{display:grid;gap:14px;margin-top:14px}.sl label{display:grid;gap:4px;font-size:14px}.sl label b{float:right}.sl input[type=range]{width:100%;accent-color:var(--acc)}.rb{padding:6px 0}
 </style></head><body>
 <header class="band">
  <div class="top">
@@ -531,6 +532,54 @@ function shortTerm(){const k=st.stp||'m1';const S=stData(k);if(!Object.keys(st.r
  ${S.buys.length?`<div class="pan"><h3>Recent buys <span class="mut">last 3 months, price now vs what you paid</span></h3>${tbl(['Date','Ticker','Paid','Now','Change'],S.buys.map(b=>[dname(b.d),esc(b.t),b.p.toFixed(2)+' '+esc(b.pc),b.now!=null?b.now.toFixed(2):'–',b.chg!=null?`<span class="num ${cls(b.chg)}">${spc(b.chg)}</span>`:'–']))}</div>`:''}
  <p class="note">Market change = value now minus value at the start minus money you put in or took out since (buys and sells counted at their real price). Uses the first close on or after the start date.</p>`}
 const _invest0=investments;investments=function(){const v=st.ivw||'long';return `<div class="chips" style="margin-bottom:14px"><button class="chip" data-act="ivw" data-id="short" aria-pressed="${v==='short'}">Short term</button><button class="chip" data-act="ivw" data-id="long" aria-pressed="${v==='long'}">Long term</button></div>`+(v==='short'?shortTerm():_invest0()+cryptoPanel())};
+// ---------- shared: save a key into Facts ----------
+async function saveFactKey(key,val,lsKey,okMsg){if(!st.mcp){LS.set(lsKey,val);toast(okMsg+' on this device.');render();return true}
+ try{const cur=rowVals(await GS('get_values',{range:'Facts!A2'}))[0]?.[0];const f=cur?JSON.parse(cur):{...F};f[key]=val;await GS('update_values',{range:'Facts!A2',values:[[JSON.stringify(f)]]});setFacts(f);toast(okMsg+' to your sheet.');render();try{await mcp.invalidate('Google Sheets','get_values')}catch(_){}return true}catch(err){toast(errText(err));return false}}
+// ---------- FIRE ----------
+function fireBase(){const S=doneMonths().slice(-6).map(mStats);const sp=avgOf(S,x=>x.sp),is=avgOf(S,x=>x.is);return {sp:Math.round(sp),is:Math.round(is)}}
+function fireCfg(){const b=fireBase();const d={age:null,spend:b.sp,contrib:b.is,r:5,wr:4};const s=(st.mcp?F.fire:LS.get('fire',null)??F.fire)||{};return {...d,...s,base:b}}
+function fireCalc(c){const n=now();const start=n.liquid;const target=c.spend*12/(c.wr/100);const i=Math.pow(1+c.r/100,1/12)-1;let v=start,m=0;const pts=[[0,v]];while(v<target&&m<720){v=v*(1+i)+c.contrib;m++;if(m%12===0)pts.push([m/12,v])}
+ const yrs=v>=target?m/12:null;const more=x=>{let w=start,k=0;while(w<target&&k<720){w=w*(1+i)+c.contrib+x;k++}return k/12};
+ return {start,target,yrs,pts,pct:start/target,faster:yrs!=null?yrs-more(100):null,coast:start*Math.pow(1+c.r/100,Math.max(0,(65-(c.age||35))))}}
+function firePanel(){const c=fireCfg(),R=fireCalc(c);const age=c.age;
+ return `<div class="pan" id="firep"><h3>FIRE <span class="mut">financial independence estimate</span></h3>
+ <div class="stats" style="margin-top:0" id="fires">${fireStats(c,R)}</div>
+ <div class="fig sm" id="firefig" style="margin-top:12px"></div>
+ <form id="fif" class="sl">
+ <label>Your age<input name="age" inputmode="numeric" value="${age??''}" placeholder="enter age" style="width:90px;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--pan)"></label>
+ ${sl('spend','Spending per month',c.spend,0,3000,25,'€',`your last 6 months: ${fm(c.base.sp)}`)}
+ ${sl('contrib','Put aside per month',c.contrib,0,3000,25,'€',`your last 6 months: ${fm(c.base.is)}`)}
+ ${sl('r','Return after inflation',c.r,1,9,.5,'%','long-run real return')}
+ ${sl('wr','Safe withdrawal rate',c.wr,2.5,5,.25,'%','4% is the common rule of thumb')}
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn sm pri" type="submit">Save</button><button class="btn sm" type="button" id="fireres">Reset to my data</button></div></form>
+ <p class="note">An estimate, not advice. Starts from today's savings and investments (${fm(R.start)}), grows at the real return, adds the monthly amount, and stops when it reaches spending × 12 ÷ withdrawal rate. Your personal budget only: costs the family account covers, like the house loan, are not in the spending figure.</p></div>`}
+const sl=(n,l,v,mn,mx,stp,u,hint)=>`<label>${l} <b id="sv_${n}">${u==='€'?fm(v):v+u}</b><input type="range" name="${n}" min="${mn}" max="${mx}" step="${stp}" value="${v}"><span class="mut">${hint}</span></label>`;
+function fireStats(c,R){const age=c.age;const at=R.yrs!=null&&age?Math.ceil(age+R.yrs):null;
+ return `<div><small>FIRE number</small><b>${fm(R.target)}</b></div><div><small>You have</small><b>${pc(R.pct,0)}</b></div><div><small>Years to go</small><b>${R.yrs!=null?R.yrs.toFixed(1):'60+'}</b></div><div><small>FIRE age</small><b class="pos">${at??(age?'–':'add age')}</b></div><div><small>+€100/month</small><b>${R.faster!=null?R.faster.toFixed(1)+' yrs sooner':'–'}</b></div>`}
+function fireAfter(){const f=$('#fif');if(!f)return;const draw=c=>{const R=fireCalc(c);$('#fires').innerHTML=fireStats(c,R);const age=c.age;bars($('#firefig'),R.pts.filter((p,i)=>i%Math.max(1,Math.ceil(R.pts.length/16))===0||i===R.pts.length-1).map(([y,v])=>[age?String(Math.round(age+y)):'+'+y+'y',v,R.target]),{c:'var(--c2)'})};
+ const read=()=>{const c=fireCfg();['spend','contrib','r','wr'].forEach(k=>c[k]=+f.elements[k].value);const a=parseInt(f.elements.age.value);c.age=a>10&&a<100?a:null;return c};draw(fireCfg());
+ f.oninput=e=>{const t=e.target;if(t.type==='range'){const v=+t.value;$('#sv_'+t.name).textContent=['spend','contrib'].includes(t.name)?fm(v):v+'%'}draw(read())};
+ f.onsubmit=e=>{e.preventDefault();const c=read();delete c.base;saveFactKey('fire',c,'fire','FIRE settings saved')};
+ $('#fireres').onclick=()=>{const b=fireBase();f.elements.spend.value=b.sp;f.elements.contrib.value=b.is;f.elements.r.value=5;f.elements.wr.value=4;f.dispatchEvent(new Event('input'))}}
+// ---------- rebalancing ----------
+const RB=[['etf','ETFs','var(--c1)'],['stock','Single stocks','var(--c5)'],['crypto','Crypto','var(--c4)'],['cash','Cash & savings','var(--c2)']];
+function rbActual(){const I=inv(),n=now(),c=cryptoNow();const a={etf:I.ps.filter(p=>p.type==='ETF').reduce((s,p)=>s+p.val,0),stock:I.ps.filter(p=>p.type!=='ETF').reduce((s,p)=>s+p.val,0),crypto:c.val,cash:I.cash+n.sav+n.cur+n.td};a.tot=a.etf+a.stock+a.crypto+a.cash;return a}
+function rbTarget(){const t=(st.mcp?F.rebal:LS.get('rebal',null)??F.rebal);if(t)return t;const a=rbActual();const o={};let s=0;RB.forEach(([k])=>{o[k]=Math.round(a[k]/a.tot*100/5)*5;s+=o[k]});o.etf+=100-s;o._def=1;return o}
+function rbSplit(amt){const a=rbActual(),t=rbTarget();const tot=a.tot+amt;const gap={};RB.forEach(([k])=>gap[k]=Math.max(0,tot*t[k]/100-a[k]));const g=Object.values(gap).reduce((s,v)=>s+v,0);const out={};RB.forEach(([k])=>out[k]=g?amt*gap[k]/g:amt*t[k]/100);return out}
+function rebalPanel(){const a=rbActual(),t=rbTarget();const amt=st.rbAmt??Math.max(50,Math.round(fireBase().is/50)*50||300);const sp=rbSplit(amt);const drift=RB.map(([k,l])=>[k,l,a[k]/a.tot*100-t[k]]);const worst=drift.slice().sort((x,y)=>Math.abs(y[2])-Math.abs(x[2]))[0];
+ return `<div class="pan"><h3>Rebalancing hint <span class="r"><button class="btn sm" data-act="rbedit">Set target mix</button></span></h3>
+ ${t._def?'<p class="mut" style="margin-top:0">Target not set yet, so it starts at your current mix rounded. Tap "Set target mix" to choose your own.</p>':''}
+ ${RB.map(([k,l,c])=>{const ap=a[k]/a.tot*100;return `<div class="rb"><div class="gs"><span><span class="sw" style="background:${c}"></span>${l}</span><span class="num">${ap.toFixed(1)}% <span class="mut">target ${t[k]}%</span> <b class="${Math.abs(ap-t[k])<2?'':ap>t[k]?'pos':'neg'}">${Math.abs(ap-t[k])<2?'on target':(ap>t[k]?'+':'−')+Math.abs(ap-t[k]).toFixed(1)+' pts'}</b></span></div><div class="bar" style="margin:6px 0 2px"><span style="width:${Math.min(100,ap)}%;background:${c}"></span><em style="left:${t[k]}%"></em></div></div>`}).join('')}
+ <h4 class="sub">Where the next money goes</h4><div class="chips" style="margin-bottom:8px">${[100,300,500,1000].map(v=>`<button class="chip" data-act="rbamt" data-id="${v}" aria-pressed="${v===amt}">${fm(v)}</button>`).join('')}</div>
+ ${RB.filter(([k])=>sp[k]>=1).map(([k,l,c])=>`<div class="row" style="cursor:default;grid-template-columns:minmax(0,1fr) auto"><span><span class="sw" style="background:${c}"></span>${l}</span><b class="num">${fm(sp[k])}</b></div>`).join('')}
+ <p class="note">An estimate, not advice. New money goes to what is furthest below target, so nothing has to be sold. ${worst&&Math.abs(worst[2])>=5?`${worst[1]} is ${Math.abs(worst[2]).toFixed(0)} points ${worst[2]>0?'above':'below'} target.`:'Your mix is within 5 points of target everywhere.'} Cash includes Trading 212 cash, Revolut and the term deposit; the house and car are left out.</p></div>`}
+function rbEdit(){const t=rbTarget();open('Target mix',`<form id="rbf" class="frm">${RB.map(([k,l])=>`<label>${l} (%)<input name="${k}" inputmode="numeric" value="${t[k]}"></label>`).join('')}<p class="mut" id="rbsum"></p><button class="btn pri">Save target</button></form>`);
+ const f=$('#rbf');const sum=()=>{const s=RB.reduce((x,[k])=>x+(+f.elements[k].value||0),0);$('#rbsum').innerHTML=s===100?'<span class="tag g">Adds up to 100%</span>':`<span class="tag w">Adds up to ${s}%; needs 100%</span>`;return s};sum();f.oninput=sum;
+ f.onsubmit=async e=>{e.preventDefault();if(sum()!==100)return;const o={};RB.forEach(([k])=>o[k]=+f.elements[k].value);if(await saveFactKey('rebal',o,'rebal','Target saved'))close()}}
+// hooks
+const _ins1=insightsTab;insightsTab=function(){return _ins1().replace('<div class="two">',firePanel()+'<div class="two">')};
+const _insA=insAfter;insAfter=function(){_insA();fireAfter()};
+const _inv1=investments;investments=function(){const h=_inv1();return (st.ivw||'long')==='long'?h+rebalPanel():h};
 // ---------- render ----------
 function render(){tabs();header();const m=$('#main');m.innerHTML=({overview,insights:insightsTab,networth,investments,budget,transactions,monthly}[st.tab]||overview)();after()}
 function after(){const rows=()=>nwRows();
@@ -552,6 +601,8 @@ function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';cl
 const tbl=(h,r)=>`<div class="scroll"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 function histOf(k){const rs=nwRows().slice().reverse();open(SL[k]||k,`<div class="fig sm" id="hfig"></div>`+tbl(['Date','Value'],rs.filter(r=>r[k]).map(r=>[dname(r.date)+(r.live?' <span class="tag g">now</span>':r.est?' <span class="tag w">est.</span>':''),`<span class="num">${fm2(r[k])}${k==='crypto'&&r.btcq?' <span class="mut">'+r.btcq+' BTC</span>':''}</span>`])));chart($('#hfig'),{rows:nwRows().filter(r=>r[k]),series:[[k,SL[k],SC[k]]],label:SL[k]})}
 const ACT={
+ rbedit:()=>rbEdit(),
+ rbamt:v=>{st.rbAmt=+v;render()},
  ivw:v=>{st.ivw=v;LS.set('ivw',v);render()},
  stp:v=>{st.stp=v;LS.set('stp',v);render()},
  revchk:()=>reconEdit(),
