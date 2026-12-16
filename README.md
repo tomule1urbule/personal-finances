@@ -7,7 +7,7 @@ A small installable web app (PWA). All personal data lives in `data/data.enc.jso
 - The matching private key is stored only in encrypted form (AES-256-GCM, key derived from a passphrase with PBKDF2-SHA256, 600,000 rounds).
 - The passphrase is not stored anywhere in this repository. Without it the data cannot be read.
 
-Decryption happens in the browser with WebCrypto. "Stay unlocked" keeps a non-extractable key in the browser's IndexedDB on that device; the Lock button removes it.
+Decryption happens in the browser with WebCrypto. You enter the passphrase once per device: the app then keeps a non-extractable key in that browser's IndexedDB and opens straight away. Clearing the site data in the browser removes it.
 
 ## Install on a phone
 Open the GitHub Pages URL, unlock, then use "Add to Home Screen" (Safari) or "Install app" (Chrome).
