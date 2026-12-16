@@ -144,7 +144,7 @@ let F=D.facts||{};let CL=F.cls||{};
 const SER=[['t212','Trading 212','var(--c1)'],['sav','Revolut savings','var(--c2)'],['cur','Revolut current','var(--c3)'],['td','Term deposit','var(--c4)'],['crypto','Crypto','var(--c5)'],['car','Car','var(--c6)'],['house','House','var(--c7)']];
 const SC=Object.fromEntries(SER.map(s=>[s[0],s[2]]));const SL=Object.fromEntries(SER.map(s=>[s[0],s[1]]));SL.loan='House loan';SC.loan='var(--c8)';
 let st={tab:(location.hash||'#overview').slice(1),month:bm(today),cat:null,q:'',fx:LS.get('fx',{USD:0.92,GBP:1.18}),prices:LS.get('prices',{}),btc:LS.get('btc',null),hl:D.hl,live:{},liveAt:null,tx:D.tx,txLive:false,hist:null,
- pend:LS.get('pend',[]),txOv:LS.get('txOv',{}),planOv:LS.get('planOv',{def:{},m:{}}),bgrid:{},bRows:{},bCols:{},catRows:D.catRows||[],rng:{si:'1',nw:'all'},hide:{si:new Set(),nw:new Set()},proj:LS.get('proj',{r:6,inv:null,sav:null,hg:2,yrs:10}),showProj:true,chk:LS.get('chk',{}),ivw:LS.get('ivw','long'),stp:LS.get('stp','m1'),ret:null,mcp:false};
+ pend:LS.get('pend',[]),txOv:LS.get('txOv',{}),planOv:LS.get('planOv',{def:{},m:{}}),bgrid:{},bRows:{},bCols:{},catRows:D.catRows||[],rng:{si:'1',nw:'all'},hide:{si:new Set(),nw:new Set()},proj:LS.get('proj',{r:6,inv:null,sav:null,hg:2,yrs:10}),showProj:true,chk:LS.get('chk',{}),ivw:LS.get('ivw','long'),snp:LS.get('snp','all'),stp:LS.get('stp','m1'),ret:null,mcp:false};
 const TABS=[['overview','Overview'],['insights','Insights'],['networth','Net worth'],['investments','Investments'],['budget','Budget'],['transactions','Transactions'],['monthly','On the 10th']];
 const COLS=D.hlCols;
 // ---------- investments ----------
@@ -579,8 +579,13 @@ function shortTerm(){const k=st.stp||'m1';const S=stData(k);if(!Object.keys(st.r
  <div class="pan"><h3>What happened</h3><ul class="ins">${obs.map(t=>`<li class="id"><span>→</span><span>${t}</span></li>`).join('')}</ul><p class="note">General observations from your own data, not financial advice. Short periods are noisy; the long-term view is the better guide.</p></div></div>
  ${S.buys.length?`<div class="pan"><h3>Recent buys <span class="mut">last 3 months, price now vs what you paid</span></h3>${tbl(['Date','Ticker','Paid','Now','Change'],S.buys.map(b=>[dname(b.d),esc(b.t),b.p.toFixed(2)+' '+esc(b.pc),b.now!=null?b.now.toFixed(2):'–',b.chg!=null?`<span class="num ${cls(b.chg)}">${spc(b.chg)}</span>`:'–']))}</div>`:''}
  <p class="note">Market change = value now minus value at the start minus money you put in or took out since (buys and sells counted at their real price). Uses the first close on or after the start date.</p>`}
-function sellNow(){const I=inv();const fx=I.ps.filter(p=>p.cur!=='EUR').reduce((s,p)=>s+p.val,0)*.0015;const out=I.total-fx;const g=out-I.dep;
- return `<div class="pan" style="text-align:center;padding:18px 14px"><small class="mut">If you sold everything in Trading 212 today</small><div class="${cls(g)}" style="font-size:34px;font-weight:700;margin:4px 0">${sg(g)} <span style="font-size:20px">(${spc(g/(I.dep||1))})</span></div><div class="mut" style="font-size:13px">You'd get back <b>${fm(out)}</b> · you put in <b>${fm(I.dep)}</b> (deposits − withdrawals)</div><p class="note" style="margin-top:6px">In euros. Includes price moves, exchange rates, dividends, interest and fees so far, plus the 0.15% fee to convert non-euro shares back to €. Before tax.</p></div>`}
+function sellNow(){const I=inv();const k=st.snp||'all';const fee=I.ps.filter(p=>p.cur!=='EUR').reduce((s,p)=>s+p.val,0)*.0015;const out=I.total-fee;let g,base,lbl,start=null,dep;
+ if(k==='all'){dep=I.dep;g=out-dep;base=dep;lbl='since you started'}else{const S=stData(k);dep=S.dep;start=I.total-S.acct.g-dep;g=out-start-dep;base=start+Math.max(0,dep)/2;lbl=(RP.find(x=>x[0]===k)||RP[1])[1].toLowerCase()}
+ const ch=[['all','All time'],['w1','Week'],['m1','Month'],['m3','3 months'],['m6','6 months'],['ytd','This year']];const noR=k!=='all'&&!Object.keys(st.ret||{}).length;
+ return `<div class="pan" style="text-align:center;padding:18px 14px"><small class="mut">If you sold everything in Trading 212 today</small>
+ <div class="chips" style="justify-content:center;margin:8px 0">${ch.map(([id,l])=>`<button class="chip" data-act="snp" data-id="${id}" aria-pressed="${id===k}">${l}</button>`).join('')}</div>
+ ${noR?`<p class="mut">Connect the app to the sheet (Transactions › Connect) for period figures.</p>`:`<div class="${cls(g)}" style="font-size:34px;font-weight:700;margin:4px 0">${sg(g)} <span style="font-size:20px">(${spc(g/(base||1))})</span></div><div class="mut" style="font-size:13px">${k==='all'?`You'd get back <b>${fm(out)}</b> · you put in <b>${fm(dep)}</b> (deposits − withdrawals)`:`${g>=0?'Made':'Lost'} ${esc(lbl==='this year'?'this year':'over the last '+lbl.replace(/^1 /,''))} · worth <b>${fm(start)}</b> at the start · you added <b>${fm(dep)}</b> · worth <b>${fm(out)}</b> if sold now`}</div>`}
+ <p class="note" style="margin-top:6px">In euros: value if sold now minus value at the start minus money you added. Includes price moves, exchange rates, dividends, interest and fees, and the 0.15% fee to convert non-euro shares back to €. Before tax.</p></div>`}
 const _invest0=investments;investments=function(){const v=st.ivw||'long';return `${sellNow()}<div class="chips" style="margin-bottom:14px"><button class="chip" data-act="ivw" data-id="short" aria-pressed="${v==='short'}">Short term</button><button class="chip" data-act="ivw" data-id="long" aria-pressed="${v==='long'}">Long term</button></div>`+(v==='short'?shortTerm()+fxPanel('short'):_invest0()+fxPanel('long')+cryptoPanel())};
 // ---------- shared: save a key into Facts ----------
 async function saveFactKey(key,val,lsKey,okMsg){if(!st.mcp){LS.set(lsKey,val);toast(okMsg+' on this device.');render();return true}
@@ -655,6 +660,7 @@ const ACT={
  rbamt:v=>{st.rbAmt=+v;render()},
  ivw:v=>{st.ivw=v;LS.set('ivw',v);render()},
  stp:v=>{st.stp=v;LS.set('stp',v);render()},
+ snp:v=>{st.snp=v;LS.set('snp',v);render()},
  revchk:()=>reconEdit(),
  recall:()=>recAdd(recurring().filter(r=>!r.paid&&r.due<=TODAY)),
  recadd:i=>{const r=recurring()[+i];if(r)recAdd([r])},
